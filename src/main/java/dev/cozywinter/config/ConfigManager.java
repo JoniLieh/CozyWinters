@@ -1,0 +1,483 @@
+package dev.cozywinter.config;
+
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.time.MonthDay;
+import java.time.ZoneId;
+import java.time.format.DateTimeParseException;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
+
+public final class ConfigManager {
+
+    private static final Pattern MODE_LINE_PATTERN = Pattern.compile("(?m)^(\\s*mode\\s*:\\s*)([^#\\r\\n]*?)(\\s*(?:#.*)?)$");
+
+    private static final Map<String, String> DEFAULT_BIOME_MAPPINGS = createDefaultBiomeMappings();
+    private static final Map<String, String> DEFAULT_MESSAGES = createDefaultMessages();
+
+    private final JavaPlugin plugin;
+    private final File configFile;
+    private volatile Settings settings;
+
+    public ConfigManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.configFile = new File(plugin.getDataFolder(), "config.yml");
+    }
+
+    public void load() {
+        if (!configFile.exists()) {
+            plugin.saveDefaultConfig();
+        }
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(configFile);
+        this.settings = parseSettings(yaml);
+    }
+
+    public Settings get() {
+        return settings;
+    }
+
+    /**
+     * Persists ONLY the top-level "mode:" line without rewriting the whole YAML file,
+     * preserving all comments, formatting, and manual edits.
+     */
+    public void persistMode(WinterMode mode) {
+        if (!configFile.exists()) {
+            plugin.saveDefaultConfig();
+        }
+        try {
+            String content = Files.readString(configFile.toPath(), StandardCharsets.UTF_8);
+            Matcher matcher = MODE_LINE_PATTERN.matcher(content);
+            String updated;
+            if (matcher.find()) {
+                updated = matcher.replaceFirst("$1" + mode.name() + "$3");
+            } else {
+                updated = "mode: " + mode.name() + System.lineSeparator() + content;
+            }
+            Files.writeString(configFile.toPath(), updated, StandardCharsets.UTF_8);
+            Settings current = this.settings;
+            if (current != null) {
+                this.settings = current.withMode(mode);
+            }
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Konnte mode in config.yml nicht speichern: " + ex.getMessage());
+        }
+    }
+
+    private Settings parseSettings(YamlConfiguration yaml) {
+        WinterPreset preset = WinterPreset.fromString(yaml.getString("preset", "COZY_DEFAULT"), WinterPreset.COZY_DEFAULT);
+        WinterMode mode = WinterMode.fromString(yaml.getString("mode", "AUTO"), WinterMode.AUTO);
+
+        ZoneId timezone;
+        String tzRaw = yaml.getString("timezone", "Europe/Berlin");
+        try {
+            timezone = ZoneId.of(tzRaw);
+        } catch (Exception ex) {
+            plugin.getLogger().warning("Ungueltige Zeitzone '" + tzRaw + "', nutze Europe/Berlin.");
+            timezone = ZoneId.of("Europe/Berlin");
+        }
+
+        MonthDay winterStart = parseMonthDay(yaml.getString("winter.start", "12-01"), MonthDay.of(12, 1));
+        MonthDay winterEnd = parseMonthDay(yaml.getString("winter.end", "02-28"), MonthDay.of(2, 28));
+
+        boolean christmasEnabled = yaml.getBoolean("christmas.enabled", true);
+        MonthDay christmasStart = parseMonthDay(yaml.getString("christmas.start", "12-20"), MonthDay.of(12, 20));
+        MonthDay christmasEnd = parseMonthDay(yaml.getString("christmas.end", "12-26"), MonthDay.of(12, 26));
+        String christmasJoinMessage = yaml.getString(
+                "christmas.join-message",
+                "<gradient:#ff4d4d:#ffd700>Frohe Weihnachten!</gradient> <gray>Geniess die gemütliche Winterzeit auf dem Server.</gray>"
+        );
+
+        Set<String> enabledWorlds = new HashSet<>();
+        for (String world : yaml.getStringList("enabled-worlds")) {
+            if (world != null && !world.isBlank()) {
+                enabledWorlds.add(world.trim());
+            }
+        }
+        if (enabledWorlds.isEmpty()) {
+            enabledWorlds.add("world");
+        }
+
+        // Strict biome whitelist: only biomes in biomeMappings are spoofed/snowed/melted.
+        // Deserts, badlands, savannas, caves (incl. 26.4 ice_caves), and real winter biomes stay untouched automatically.
+        Map<String, String> biomeMappings = new HashMap<>(DEFAULT_BIOME_MAPPINGS);
+        applyBiomeMapSection(yaml.getConfigurationSection("overrides.biome-mappings"), biomeMappings);
+        for (String excluded : normalizeKeySet(yaml.getStringList("overrides.exclude-biomes"))) {
+            biomeMappings.remove(excluded);
+        }
+
+        int chunksPerTick = Math.max(1, firstInt(yaml, "overrides.refresh-chunks-per-tick", "refresh.chunks-per-tick", 12));
+
+        // Weather (preset defaults + overrides)
+        boolean weatherEnabled = yaml.getBoolean("weather.enabled", true);
+        boolean suppressThunder = yaml.getBoolean("weather.suppress-thunder", true);
+        boolean gentleSnowEnabled = yaml.getBoolean("weather.gentle-snow-enabled", true);
+        int weatherCheckIntervalSec = Math.max(30, yaml.getInt("weather.check-interval-seconds", 300));
+        int snowChanceDayPercent = Math.clamp(yaml.getInt("weather.snow-chance-day-percent", preset.snowChanceDayPercent), 0, 100);
+        int snowChanceNightPercent = Math.clamp(yaml.getInt("weather.snow-chance-night-percent", preset.snowChanceNightPercent), 0, 100);
+        int snowDurationSec = Math.max(30, yaml.getInt("weather.snow-duration-seconds", 480));
+        int commandSnowDurationSec = Math.max(10, yaml.getInt("weather.command-snow-duration-seconds", 300));
+        boolean longerNightsEnabled = yaml.getBoolean("weather.longer-nights", false);
+        int nightExtensionPercent = Math.clamp(yaml.getInt("weather.night-extension-percent", 15), 5, 50);
+
+        // Ground effects (preset defaults + overrides)
+        GroundMode groundMode = GroundMode.fromString(yaml.getString("ground-effects.mode", preset.groundMode.name()), preset.groundMode);
+        int groundIntervalTicks = Math.max(2, yaml.getInt("ground-effects.interval-ticks", 10));
+        int groundAttemptsPerCycle = Math.clamp(yaml.getInt("ground-effects.attempts-per-cycle", 24), 1, 200);
+        int groundRadiusChunks = Math.clamp(yaml.getInt("ground-effects.radius-chunks", 5), 1, 12);
+
+        boolean snowAccumEnabled = firstBoolean(yaml, "ground-effects.snow-accumulation.enabled", "ground-effects.snow", true);
+        boolean snowOnlyDuringSnowfall = firstBoolean(yaml, "ground-effects.only-during-snowfall", "ground-effects.snow-accumulation.only-during-snowfall", preset.snowOnlyDuringSnowfall);
+        int snowMaxLayers = Math.clamp(firstInt(yaml, "ground-effects.snow-max-layers", "ground-effects.snow-accumulation.max-layers", preset.snowMaxLayers), 1, 8);
+        int snowMaxBlockLight = Math.clamp(yaml.getInt("ground-effects.snow-accumulation.max-block-light", 11), 0, 15);
+        boolean snowNaturalBlocksOnly = firstBoolean(yaml, "ground-effects.natural-blocks-only", "ground-effects.snow-accumulation.natural-blocks-only", true);
+
+        boolean iceFreezeEnabled = firstBoolean(yaml, "ground-effects.ice-freezing", "ground-effects.ice-freezing.enabled", preset.iceFreezeEnabled);
+        boolean iciclesEnabled = yaml.getBoolean("ground-effects.icicles", preset.iciclesEnabled);
+        int iceMaxBlockLight = Math.clamp(yaml.getInt("ground-effects.ice-freezing.max-block-light", 11), 0, 15);
+        int iceProtectFarmlandRadius = Math.clamp(yaml.getInt("ground-effects.ice-freezing.protect-farmland-radius", 4), 0, 8);
+        boolean iceRequireAdjacent = yaml.getBoolean("ground-effects.ice-freezing.require-adjacent-solid-or-ice", true);
+
+        boolean autoMeltEnabled = firstBoolean(yaml, "ground-effects.auto-melt", "ground-effects.auto-melt.enabled", true);
+        int autoMeltColumnsPerTick = Math.clamp(yaml.getInt("ground-effects.auto-melt.columns-per-tick", 96), 8, 512);
+
+        // Cozy Extras (preset defaults + overrides)
+        boolean auroraEnabled = firstBoolean(yaml, "extras.aurora", "extras.aurora.enabled", preset.auroraEnabled);
+        boolean auroraOnlyClearNight = firstBoolean(yaml, "extras.aurora-only-clear-night", "extras.aurora.only-clear-night", true);
+        int auroraIntervalTicks = Math.max(2, yaml.getInt("extras.aurora.interval-ticks", 8));
+        int auroraParticlesPerPlayer = Math.clamp(yaml.getInt("extras.aurora.particles-per-player", 10), 1, 40);
+        double auroraHeightOffset = yaml.getDouble("extras.aurora.height-offset", 28.0);
+        double auroraRadius = Math.max(4.0, yaml.getDouble("extras.aurora.radius", 36.0));
+
+        boolean ambientSnowEnabled = firstBoolean(yaml, "extras.ambient-snow", "extras.ambient-snow.enabled", preset.ambientSnowEnabled);
+        int ambientSnowIntervalTicks = Math.max(2, yaml.getInt("extras.ambient-snow.interval-ticks", 6));
+        int ambientSnowParticlesPerPlayer = Math.clamp(yaml.getInt("extras.ambient-snow.particles-per-player", 8), 1, 30);
+        double ambientSnowRadius = Math.max(4.0, yaml.getDouble("extras.ambient-snow.radius", 16.0));
+
+        boolean coldBreathEnabled = yaml.getBoolean("extras.cold-breath", preset.coldBreathEnabled);
+        boolean campfireCozyEnabled = yaml.getBoolean("extras.campfire-cozy", preset.campfireCozyEnabled);
+        boolean candlesEnabled = yaml.getBoolean("extras.candles", preset.candlesEnabled);
+        boolean spruceLightsEnabled = yaml.getBoolean("extras.spruce-lights", preset.spruceLightsEnabled);
+        boolean lanternHaloEnabled = yaml.getBoolean("extras.lantern-halo", preset.lanternHaloEnabled);
+        boolean shootingStarsEnabled = yaml.getBoolean("extras.shooting-stars", preset.shootingStarsEnabled);
+        boolean ambientSoundsEnabled = yaml.getBoolean("extras.ambient-sounds", preset.ambientSoundsEnabled);
+
+        // Winter Wildlife
+        boolean wildlifeEnabled = yaml.getBoolean("wildlife.enabled", preset.wildlifeEnabled);
+        boolean wildlifeConvertSpawns = yaml.getBoolean("wildlife.convert-spawns", true);
+        boolean wildlifeRarePolarBears = yaml.getBoolean("wildlife.rare-polar-bears", true);
+        boolean wildlifeRareSnowFoxes = yaml.getBoolean("wildlife.rare-snow-foxes", true);
+        boolean protectSnowGolems = yaml.getBoolean("wildlife.protect-snow-golems", true);
+
+        // Calendar Events
+        boolean adventCalendarEnabled = yaml.getBoolean("events.advent-calendar", true);
+        boolean newYearFireworksEnabled = yaml.getBoolean("events.new-year-fireworks", true);
+
+        // Messages (built-in German defaults + optional overrides)
+        Map<String, String> messages = new HashMap<>(DEFAULT_MESSAGES);
+        applyStringMapSection(yaml.getConfigurationSection("messages"), messages);
+        applyStringMapSection(yaml.getConfigurationSection("overrides.messages"), messages);
+
+        return new Settings(
+                preset,
+                mode,
+                timezone,
+                winterStart,
+                winterEnd,
+                christmasEnabled,
+                christmasStart,
+                christmasEnd,
+                christmasJoinMessage,
+                Collections.unmodifiableSet(enabledWorlds),
+                Collections.unmodifiableMap(biomeMappings),
+                chunksPerTick,
+                weatherEnabled,
+                suppressThunder,
+                gentleSnowEnabled,
+                weatherCheckIntervalSec,
+                snowChanceDayPercent,
+                snowChanceNightPercent,
+                snowDurationSec,
+                commandSnowDurationSec,
+                longerNightsEnabled,
+                nightExtensionPercent,
+                groundMode,
+                groundIntervalTicks,
+                groundAttemptsPerCycle,
+                groundRadiusChunks,
+                snowAccumEnabled,
+                snowOnlyDuringSnowfall,
+                snowMaxLayers,
+                snowMaxBlockLight,
+                snowNaturalBlocksOnly,
+                iceFreezeEnabled,
+                iciclesEnabled,
+                iceMaxBlockLight,
+                iceProtectFarmlandRadius,
+                iceRequireAdjacent,
+                autoMeltEnabled,
+                autoMeltColumnsPerTick,
+                auroraEnabled,
+                auroraOnlyClearNight,
+                auroraIntervalTicks,
+                auroraParticlesPerPlayer,
+                auroraHeightOffset,
+                auroraRadius,
+                ambientSnowEnabled,
+                ambientSnowIntervalTicks,
+                ambientSnowParticlesPerPlayer,
+                ambientSnowRadius,
+                coldBreathEnabled,
+                campfireCozyEnabled,
+                candlesEnabled,
+                spruceLightsEnabled,
+                lanternHaloEnabled,
+                shootingStarsEnabled,
+                ambientSoundsEnabled,
+                wildlifeEnabled,
+                wildlifeConvertSpawns,
+                wildlifeRarePolarBears,
+                wildlifeRareSnowFoxes,
+                protectSnowGolems,
+                adventCalendarEnabled,
+                newYearFireworksEnabled,
+                Collections.unmodifiableMap(messages)
+        );
+    }
+
+    private static boolean firstBoolean(YamlConfiguration yaml, String primary, String secondary, boolean fallback) {
+        if (yaml.isBoolean(primary)) {
+            return yaml.getBoolean(primary);
+        }
+        if (yaml.isBoolean(secondary)) {
+            return yaml.getBoolean(secondary);
+        }
+        return fallback;
+    }
+
+    private static int firstInt(YamlConfiguration yaml, String primary, String secondary, int fallback) {
+        if (yaml.isInt(primary)) {
+            return yaml.getInt(primary);
+        }
+        if (yaml.isInt(secondary)) {
+            return yaml.getInt(secondary);
+        }
+        return fallback;
+    }
+
+    private static String firstString(YamlConfiguration yaml, String primary, String secondary, String fallback) {
+        if (yaml.isString(primary)) {
+            return yaml.getString(primary, fallback);
+        }
+        if (yaml.isString(secondary)) {
+            return yaml.getString(secondary, fallback);
+        }
+        return fallback;
+    }
+
+    private static void applyBiomeMapSection(ConfigurationSection sec, Map<String, String> target) {
+        if (sec == null) {
+            return;
+        }
+        for (String key : sec.getKeys(false)) {
+            String val = sec.getString(key);
+            if (val != null && !val.isBlank()) {
+                target.put(normalizeKey(key), normalizeKey(val));
+            }
+        }
+    }
+
+    private static void applyStringMapSection(ConfigurationSection sec, Map<String, String> target) {
+        if (sec == null) {
+            return;
+        }
+        for (String key : sec.getKeys(false)) {
+            String val = sec.getString(key);
+            if (val != null) {
+                target.put(key, val);
+            }
+        }
+    }
+
+    private MonthDay parseMonthDay(String raw, MonthDay fallback) {
+        if (raw == null || raw.isBlank()) {
+            return fallback;
+        }
+        try {
+            return MonthDay.parse("--" + raw.trim());
+        } catch (DateTimeParseException ex) {
+            plugin.getLogger().warning("Ungueltiges Datum '" + raw + "' (erwartet MM-DD), nutze " + fallback);
+            return fallback;
+        }
+    }
+
+    private static Set<String> normalizeKeySet(List<String> keys) {
+        Set<String> set = new HashSet<>(keys.size());
+        for (String key : keys) {
+            if (key != null && !key.isBlank()) {
+                set.add(normalizeKey(key));
+            }
+        }
+        return set;
+    }
+
+    public static String normalizeKey(String key) {
+        String trimmed = key.trim().toLowerCase(Locale.ROOT);
+        return trimmed.contains(":") ? trimmed : "minecraft:" + trimmed;
+    }
+
+    private static Map<String, String> createDefaultBiomeMappings() {
+        Map<String, String> m = new HashMap<>();
+        for (String forest : List.of(
+                "minecraft:forest", "minecraft:birch_forest", "minecraft:old_growth_birch_forest",
+                "minecraft:dark_forest", "minecraft:dappled_forest", "minecraft:flower_forest", "minecraft:taiga",
+                "minecraft:old_growth_pine_taiga", "minecraft:old_growth_spruce_taiga",
+                "minecraft:cherry_grove", "minecraft:pale_garden", "minecraft:jungle",
+                "minecraft:sparse_jungle", "minecraft:bamboo_jungle", "minecraft:windswept_forest")) {
+            m.put(forest, "minecraft:snowy_taiga");
+        }
+        m.put("minecraft:river", "minecraft:frozen_river");
+        m.put("minecraft:beach", "minecraft:snowy_beach");
+        for (String plains : List.of(
+                "minecraft:plains", "minecraft:sunflower_plains", "minecraft:meadow",
+                "minecraft:swamp", "minecraft:mangrove_swamp", "minecraft:windswept_hills",
+                "minecraft:windswept_gravelly_hills", "minecraft:stony_peaks",
+                "minecraft:stony_shore", "minecraft:mushroom_fields")) {
+            m.put(plains, "minecraft:snowy_plains");
+        }
+        m.put("minecraft:ocean", "minecraft:cold_ocean");
+        m.put("minecraft:lukewarm_ocean", "minecraft:cold_ocean");
+        m.put("minecraft:deep_ocean", "minecraft:deep_cold_ocean");
+        m.put("minecraft:deep_lukewarm_ocean", "minecraft:deep_cold_ocean");
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static Map<String, String> createDefaultMessages() {
+        Map<String, String> m = new HashMap<>();
+        m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinter</bold></gradient> <dark_gray>»</dark_gray> ");
+        m.put("no-permission", "<red>Dazu hast du keine Berechtigung.</red>");
+        m.put("player-only", "<red>Dieser Befehl kann nur von Spielern verwendet werden.</red>");
+        m.put("unknown-subcommand", "<red>Unbekannter Befehl. Nutze <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
+        m.put("mode-changed", "<gray>Modus auf <aqua><mode></aqua> gesetzt. Winter ist jetzt <status>.</gray>");
+        m.put("status-active", "<aqua>AKTIV</aqua>");
+        m.put("status-inactive", "<gray>INAKTIV</gray>");
+        m.put("status-header", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinter Status</bold></gradient>");
+        m.put("status-line-mode", "<gray>• Modus:</gray> <white><mode></white> <gray>(Winter: <status><gray> | Preset: <white><preset></white>)</gray>");
+        m.put("status-line-date", "<gray>• Datum:</gray> <white><date></white> <dark_gray>(<timezone>)</dark_gray>");
+        m.put("status-line-window", "<gray>• Winterzeitraum:</gray> <white><start></white> <gray>bis</gray> <white><end></white>");
+        m.put("status-line-world", "<gray>• Aktuelle Welt (<world>):</gray> <world_status>");
+        m.put("world-enabled", "<green>Aktiviert</green>");
+        m.put("world-disabled", "<yellow>Ignoriert</yellow>");
+        m.put("refresh-started", "<gray>Aktualisiere <white><chunks></white> Chunks fuer <white><players></white> Spieler...</gray>");
+        m.put("snow-started", "<aqua>Schneefall</aqua> <gray>in Welt <white><world></white> gestartet.</gray>");
+        m.put("snow-stopped", "<gray>Schneefall in Welt <white><world></white> gestoppt.</gray>");
+        m.put("snow-not-winter", "<yellow>Hinweis: Winter ist aktuell inaktiv – es wird Regen statt Schnee fallen.</yellow>");
+        m.put("reloaded", "<green>Konfiguration und Biom-Cache wurden live neu geladen.</green>");
+        return Collections.unmodifiableMap(m);
+    }
+
+    public record Settings(
+            WinterPreset preset,
+            WinterMode mode,
+            ZoneId timezone,
+            MonthDay winterStart,
+            MonthDay winterEnd,
+            boolean christmasEnabled,
+            MonthDay christmasStart,
+            MonthDay christmasEnd,
+            String christmasJoinMessage,
+            Set<String> enabledWorlds,
+            Map<String, String> biomeMappings,
+            int chunksPerTick,
+            boolean weatherEnabled,
+            boolean suppressThunder,
+            boolean gentleSnowEnabled,
+            int weatherCheckIntervalSec,
+            int snowChanceDayPercent,
+            int snowChanceNightPercent,
+            int snowDurationSec,
+            int commandSnowDurationSec,
+            boolean longerNightsEnabled,
+            int nightExtensionPercent,
+            GroundMode groundMode,
+            int groundIntervalTicks,
+            int groundAttemptsPerCycle,
+            int groundRadiusChunks,
+            boolean snowAccumEnabled,
+            boolean snowOnlyDuringSnowfall,
+            int snowMaxLayers,
+            int snowMaxBlockLight,
+            boolean snowNaturalBlocksOnly,
+            boolean iceFreezeEnabled,
+            boolean iciclesEnabled,
+            int iceMaxBlockLight,
+            int iceProtectFarmlandRadius,
+            boolean iceRequireAdjacent,
+            boolean autoMeltEnabled,
+            int autoMeltColumnsPerTick,
+            boolean auroraEnabled,
+            boolean auroraOnlyClearNight,
+            int auroraIntervalTicks,
+            int auroraParticlesPerPlayer,
+            double auroraHeightOffset,
+            double auroraRadius,
+            boolean ambientSnowEnabled,
+            int ambientSnowIntervalTicks,
+            int ambientSnowParticlesPerPlayer,
+            double ambientSnowRadius,
+            boolean coldBreathEnabled,
+            boolean campfireCozyEnabled,
+            boolean candlesEnabled,
+            boolean spruceLightsEnabled,
+            boolean lanternHaloEnabled,
+            boolean shootingStarsEnabled,
+            boolean ambientSoundsEnabled,
+            boolean wildlifeEnabled,
+            boolean wildlifeConvertSpawns,
+            boolean wildlifeRarePolarBears,
+            boolean wildlifeRareSnowFoxes,
+            boolean protectSnowGolems,
+            boolean adventCalendarEnabled,
+            boolean newYearFireworksEnabled,
+            Map<String, String> messages
+    ) {
+        public Settings withMode(WinterMode newMode) {
+            return new Settings(
+                    preset, newMode, timezone, winterStart, winterEnd,
+                    christmasEnabled, christmasStart, christmasEnd, christmasJoinMessage,
+                    enabledWorlds, biomeMappings,
+                    chunksPerTick, weatherEnabled, suppressThunder, gentleSnowEnabled,
+                    weatherCheckIntervalSec, snowChanceDayPercent, snowChanceNightPercent, snowDurationSec, commandSnowDurationSec,
+                    longerNightsEnabled, nightExtensionPercent,
+                    groundMode, groundIntervalTicks, groundAttemptsPerCycle, groundRadiusChunks,
+                    snowAccumEnabled, snowOnlyDuringSnowfall, snowMaxLayers, snowMaxBlockLight, snowNaturalBlocksOnly,
+                    iceFreezeEnabled, iciclesEnabled, iceMaxBlockLight, iceProtectFarmlandRadius, iceRequireAdjacent,
+                    autoMeltEnabled, autoMeltColumnsPerTick,
+                    auroraEnabled, auroraOnlyClearNight, auroraIntervalTicks, auroraParticlesPerPlayer,
+                    auroraHeightOffset, auroraRadius,
+                    ambientSnowEnabled, ambientSnowIntervalTicks, ambientSnowParticlesPerPlayer, ambientSnowRadius,
+                    coldBreathEnabled, campfireCozyEnabled, candlesEnabled, spruceLightsEnabled,
+                    lanternHaloEnabled, shootingStarsEnabled, ambientSoundsEnabled,
+                    wildlifeEnabled, wildlifeConvertSpawns, wildlifeRarePolarBears, wildlifeRareSnowFoxes, protectSnowGolems,
+                    adventCalendarEnabled, newYearFireworksEnabled,
+                    messages
+            );
+        }
+
+        public String message(String key, String fallback) {
+            return messages.getOrDefault(key, fallback);
+        }
+    }
+}

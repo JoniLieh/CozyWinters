@@ -1,0 +1,92 @@
+# ==============================================================================
+# CozyWinter Konfiguration (Paper 26.4+ | Schlanke Preset-Config)
+# ==============================================================================
+# Hinweis: Diese Datei wird beim Server-Shutdown NIEMALS ueberschrieben.
+# Nur /winter on|off|auto aktualisiert gezielt die "mode:"-Zeile.
+# Biom-Whitelist: Nur gemaessigte Vanilla-Oberflaechenbiome (Waelder, Ebenen,
+# Fluesse, Straende, Ozeane) werden winterlich. Wuesten, Savannen, Hoehlen
+# (inkl. ice_caves) und echte Winterbiome bleiben automatisch unberuehrt.
+# ==============================================================================
+
+# Preset (setzt sinnvolle Defaults fuer Boden, Wetter, Extras & Tiere):
+#   COZY_DEFAULT     -> Echter 1-Layer-Schnee, Eis & Dach-Eiszapfen + Auto-Melt + 75% Nacht-Schnee + alle Extras
+#   PURE_CLIENT      -> Weg B: 0 Block-Aenderungen auf der Festplatte, Biom-Spoofing + Schneefall + Cozy-Extras
+#   HEAVY_WINTER     -> Bis 3 Schneeschichten, Eis & Eiszapfen, jede Nacht Schnee (100%), Ambient-Schnee + alle Extras
+#   PERFORMANCE_LITE -> Minimal-Setup (nur Biom-Spoofing, keine Boden-Bloecke, keine Partikel/Tiere)
+preset: COZY_DEFAULT
+
+# Betriebsmodus: AUTO (Echtzeit-Datum) | ON (dauerhaft Winter) | OFF (pausiert)
+mode: AUTO
+timezone: "Europe/Berlin"
+
+# Jahreszeit-Zeitraeume (MM-DD, jahresuebergreifend moeglich)
+winter:
+  start: "12-01"
+  end: "02-28"
+
+christmas:
+  enabled: true
+  start: "12-20"
+  end: "12-26"
+  join-message: "<gradient:#ff4d4d:#ffd700>Frohe Weihnachten!</gradient> <gray>Geniess die gemütliche Winterzeit auf dem Server.</gray>"
+
+# Welt-Whitelist (Nether, End & nicht gelistete Welten werden komplett ignoriert)
+enabled-worlds:
+  - "world"
+
+# ------------------------------------------------------------------------------
+# Optionale Einzel-Anpassungen (auskommentiert = Wert kommt aus dem Preset)
+# ------------------------------------------------------------------------------
+weather:
+  enabled: true
+  suppress-thunder: true
+  # snow-chance-day-percent: 20
+  # snow-chance-night-percent: 75    # 100 = jede Winternacht ab Sonnenuntergang Schnee
+  # snow-duration-seconds: 480
+  # Optional laengere Winternaechte (z. B. 15 = Naechte ~15% laenger; Standard: aus)
+  longer-nights: false
+  night-extension-percent: 15
+
+ground-effects:
+  # mode: SERVER_BLOCKS              # NONE (Weg B) | SERVER_BLOCKS (echter Schnee, Eis & Eiszapfen)
+  # snow-max-layers: 1               # 1-8
+  # only-during-snowfall: true
+  # natural-blocks-only: true        # schuetzt Daecher, Wege, Redstone & Bauwerke vor Schnee
+  # ice-freezing: true
+  # icicles: true                    # 26.4 Eiszapfen an Dachueberhaengen (+ Auto-Melt im Fruehling)
+  # auto-melt: true                  # schnelles systematisches Auftauen bei /winter off
+
+extras:
+  # aurora: true                     # Polarlichter in klaren Winternaechten
+  aurora-only-clear-night: true
+  # shooting-stars: true             # Sternschnuppen in klaren Winternaechten (rein client-seitig)
+  # ambient-snow: false              # dezente Schneeflocken auch ohne Sturm
+  # cold-breath: true                # kleine Atem-Woelkchen im Freien
+  # campfire-cozy: true              # Kamin-Wohlfuehl-Aura (Funken + sanfte Regeneration + Actionbar)
+  # candles: true                    # goldene Glitzer-Partikel an Kerzen & eisblaue an 26.4 Ice Crystals
+  # spruce-lights: true              # Lichterkette an beleuchtetem Fichtenlaub im/am Haus
+  # lantern-halo: true               # warmer Licht-Schimmer um Laternen
+  # ambient-sounds: true             # ganz leise Windglocken bei Polarlichtern/Schneefall
+
+wildlife:
+  # enabled: true                    # Schneefuechse, weisse Hasen & seltene Eisbaeren im Winter
+  convert-spawns: true               # neue Fuechse/Hasen -> Schnee-Variante (0 Extra-Mobs)
+  rare-polar-bears: true             # sehr seltene Eisbaeren an verschneiten Ufern/Eis
+  rare-snow-foxes: true              # seltene Schneefuechse in Waeldern/Ebenen
+  protect-snow-golems: true          # Schneegolems schmelzen im Winter nicht
+
+events:
+  # Taegliches Adventsgeschenk beim Server-Join (01.-24. Dez., inkl. Erze, 26.4 Ice Crystals, Snow Bricks & Disc "Flurry")
+  advent-calendar: true
+  # Harmloses Silvester-Feuerwerk am Himmel (31.12. 23:55 bis 01.01. 00:15)
+  new-year-fireworks: true
+
+# Optionale Experten-Overrides (Biom-Whitelist erweitern/ausschliessen oder Texte anpassen)
+# overrides:
+#   refresh-chunks-per-tick: 12
+#   exclude-biomes:
+#     - "minecraft:cherry_grove"
+#   biome-mappings:
+#     "minecraft:custom_forest": "minecraft:snowy_taiga"
+#   messages:
+#     prefix: "<aqua><bold>CozyWinter</bold></aqua> <dark_gray>»</dark_gray> "

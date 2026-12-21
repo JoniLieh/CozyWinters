@@ -1,0 +1,22 @@
+name: CozyWinter
+version: '${version}'
+main: dev.cozywinter.CozyWinterPlugin
+api-version: '26.4'
+description: Gemütliche, rein client-seitige Winter- und Weihnachtsatmosphäre ohne Weltveränderungen.
+authors:
+  - CozyWinter
+
+dependencies:
+  server:
+    packetevents:
+      load: BEFORE
+      required: true
+      join-classpath: true
+
+permissions:
+  cozywinter.status:
+    description: Zeigt den aktuellen CozyWinter-Status an.
+    default: true
+  cozywinter.admin:
+    description: Verwaltet CozyWinter-Modi, Schneefall und Konfigurations-Reload.
+    default: op
