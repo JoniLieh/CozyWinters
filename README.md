@@ -1,4 +1,4 @@
-# CozyWinter
+# CozyWinters
 
 A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winter & holiday atmosphere to Survival servers — **with zero survival penalties** (no temperature damage, no slowness, no frozen crops).
 
@@ -45,7 +45,7 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 | `HEAVY_WINTER` | Up to 3 snow layers, 100% night snowfall, ambient snow & all extras enabled |
 | `PERFORMANCE_LITE` | Biome spoofing only — no ground blocks, no particle extras, no extra wildlife |
 
-> **Config Hygiene:** CozyWinter **never** overwrites `config.yml` on shutdown. Only `/winter on|off|auto` updates the single `mode:` line in-place, preserving all comments and manual edits.
+> **Config Hygiene:** CozyWinters **never** overwrites `config.yml` on shutdown. Only `/winter on|off|auto` updates the single `mode:` line in-place, preserving all comments and manual edits.
 
 ---
 
@@ -66,11 +66,11 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 
 ### Requirements
 - **Paper 26.4.1+** (Java 25)
-- **[PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.2+** *(installed separately in `plugins/` — not shaded into CozyWinter)*
+- **[PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.2+** *(installed separately in `plugins/` — not shaded into CozyWinters)*
 
 ### Setup
-1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinter-1.0.0.jar` into your server's `plugins/` directory.
-2. Start the server to generate `plugins/CozyWinter/config.yml`.
+1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinters-1.0.0.jar` into your server's `plugins/` directory.
+2. Start the server to generate `plugins/CozyWinters/config.yml`.
 3. Choose a `preset` or customize options, then apply live with `/winter reload`.
 
 ### Building from Source
@@ -81,7 +81,7 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 # Windows (PowerShell)
 .\gradlew.bat clean build
 ```
-The compiled JAR is output to `build/libs/CozyWinter-1.0.0.jar`.
+The compiled JAR is output to `build/libs/CozyWinters-1.0.0.jar`.
 
 ---
 

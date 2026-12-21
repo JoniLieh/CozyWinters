@@ -1,1 +1,1 @@
-rootProject.name = "CozyWinter"
+rootProject.name = "CozyWinters"

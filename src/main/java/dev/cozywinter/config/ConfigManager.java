@@ -366,14 +366,14 @@ public final class ConfigManager {
 
     private static Map<String, String> createDefaultMessages() {
         Map<String, String> m = new HashMap<>();
-        m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinter</bold></gradient> <dark_gray>»</dark_gray> ");
+        m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters</bold></gradient> <dark_gray>»</dark_gray> ");
         m.put("no-permission", "<red>Dazu hast du keine Berechtigung.</red>");
         m.put("player-only", "<red>Dieser Befehl kann nur von Spielern verwendet werden.</red>");
         m.put("unknown-subcommand", "<red>Unbekannter Befehl. Nutze <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
         m.put("mode-changed", "<gray>Modus auf <aqua><mode></aqua> gesetzt. Winter ist jetzt <status>.</gray>");
         m.put("status-active", "<aqua>AKTIV</aqua>");
         m.put("status-inactive", "<gray>INAKTIV</gray>");
-        m.put("status-header", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinter Status</bold></gradient>");
+        m.put("status-header", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters Status</bold></gradient>");
         m.put("status-line-mode", "<gray>• Modus:</gray> <white><mode></white> <gray>(Winter: <status><gray> | Preset: <white><preset></white>)</gray>");
         m.put("status-line-date", "<gray>• Datum:</gray> <white><date></white> <dark_gray>(<timezone>)</dark_gray>");
         m.put("status-line-window", "<gray>• Winterzeitraum:</gray> <white><start></white> <gray>bis</gray> <white><end></white>");

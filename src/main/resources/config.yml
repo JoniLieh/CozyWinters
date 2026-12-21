@@ -1,5 +1,5 @@
 # ==============================================================================
-# CozyWinter Konfiguration (Paper 26.4+ | Schlanke Preset-Config)
+# CozyWinters Konfiguration (Paper 26.4+ | Schlanke Preset-Config)
 # ==============================================================================
 # Hinweis: Diese Datei wird beim Server-Shutdown NIEMALS ueberschrieben.
 # Nur /winter on|off|auto aktualisiert gezielt die "mode:"-Zeile.
@@ -89,4 +89,4 @@ events:
 #   biome-mappings:
 #     "minecraft:custom_forest": "minecraft:snowy_taiga"
 #   messages:
-#     prefix: "<aqua><bold>CozyWinter</bold></aqua> <dark_gray>»</dark_gray> "
+#     prefix: "<aqua><bold>CozyWinters</bold></aqua> <dark_gray>»</dark_gray> "

@@ -1,10 +1,10 @@
-name: CozyWinter
+name: CozyWinters
 version: '${version}'
 main: dev.cozywinter.CozyWinterPlugin
 api-version: '26.4'
-description: Gemütliche, rein client-seitige Winter- und Weihnachtsatmosphäre ohne Weltveränderungen.
+description: Gemütliche, rein client-seitige Winter- und Weihnachtsatmosphäre ohne Survival-Nachteile.
 authors:
-  - CozyWinter
+  - JoniLieh
 
 dependencies:
   server:
