@@ -2,6 +2,7 @@ package dev.cozywinter.events;
 
 import dev.cozywinter.config.ConfigManager;
 import net.kyori.adventure.text.minimessage.MiniMessage;
+import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
 import org.bukkit.Color;
 import org.bukkit.FireworkEffect;
@@ -58,26 +59,30 @@ public final class CalendarEventService implements Listener {
             Color.WHITE
     };
 
-    private record AdventReward(Material material, int minAmount, int maxAmount, String displayName, int weight) {}
+    private record AdventReward(Material material, int minAmount, int maxAmount, String nameEn, String nameDe, int weight) {
+        String displayName(boolean german) {
+            return german ? nameDe : nameEn;
+        }
+    }
 
     private static final List<AdventReward> ADVENT_POOL = List.of(
-            new AdventReward(Material.COAL, 6, 14, "Kohle", 18),
-            new AdventReward(Material.RAW_IRON, 3, 7, "Roheisen", 16),
-            new AdventReward(Material.RAW_COPPER, 6, 12, "Rohkupfer", 12),
-            new AdventReward(Material.RAW_GOLD, 2, 5, "Rohgold", 12),
-            new AdventReward(Material.LAPIS_LAZULI, 6, 14, "Lapislazuli", 10),
-            new AdventReward(Material.REDSTONE, 8, 16, "Redstone", 10),
-            new AdventReward(Material.EMERALD, 1, 3, "Smaragd", 8),
-            new AdventReward(Material.DIAMOND, 1, 2, "Diamant", 6),
-            new AdventReward(Material.COOKIE, 4, 10, "Kekse", 14),
-            new AdventReward(Material.RED_CANDLE, 2, 6, "Weihnachtskerzen", 10),
-            new AdventReward(Material.LANTERN, 1, 3, "Laternen", 10),
-            new AdventReward(Material.SNOWBALL, 8, 16, "Schneebaelle", 8),
-            new AdventReward(Material.SNOW_BRICKS, 8, 16, "Schneeziegel", 10),
-            new AdventReward(Material.CHISELED_PACKED_ICE, 4, 8, "Gemeisseltes Packeis", 8),
-            new AdventReward(Material.ICE_CRYSTAL, 2, 4, "Eiskristalle", 8),
-            new AdventReward(Material.MUSIC_DISC_FLURRY, 1, 1, "Schallplatte 'Flurry'", 3),
-            new AdventReward(Material.GOLDEN_APPLE, 1, 1, "Goldener Apfel", 5)
+            new AdventReward(Material.COAL, 6, 14, "Coal", "Kohle", 18),
+            new AdventReward(Material.RAW_IRON, 3, 7, "Raw Iron", "Roheisen", 16),
+            new AdventReward(Material.RAW_COPPER, 6, 12, "Raw Copper", "Rohkupfer", 12),
+            new AdventReward(Material.RAW_GOLD, 2, 5, "Raw Gold", "Rohgold", 12),
+            new AdventReward(Material.LAPIS_LAZULI, 6, 14, "Lapis Lazuli", "Lapislazuli", 10),
+            new AdventReward(Material.REDSTONE, 8, 16, "Redstone", "Redstone", 10),
+            new AdventReward(Material.EMERALD, 1, 3, "Emerald", "Smaragd", 8),
+            new AdventReward(Material.DIAMOND, 1, 2, "Diamond", "Diamant", 6),
+            new AdventReward(Material.COOKIE, 4, 10, "Cookies", "Kekse", 14),
+            new AdventReward(Material.RED_CANDLE, 2, 6, "Holiday Candles", "Weihnachtskerzen", 10),
+            new AdventReward(Material.LANTERN, 1, 3, "Lanterns", "Laternen", 10),
+            new AdventReward(Material.SNOWBALL, 8, 16, "Snowballs", "Schneebälle", 8),
+            new AdventReward(Material.SNOW_BRICKS, 8, 16, "Snow Bricks", "Schneeziegel", 10),
+            new AdventReward(Material.CHISELED_PACKED_ICE, 4, 8, "Chiseled Packed Ice", "Gemeißeltes Packeis", 8),
+            new AdventReward(Material.ICE_CRYSTAL, 2, 4, "Ice Crystals", "Eiskristalle", 8),
+            new AdventReward(Material.MUSIC_DISC_FLURRY, 1, 1, "Music Disc 'Flurry'", "Schallplatte 'Flurry'", 3),
+            new AdventReward(Material.GOLDEN_APPLE, 1, 1, "Golden Apple", "Goldener Apfel", 5)
     );
     private static final int TOTAL_WEIGHT = ADVENT_POOL.stream().mapToInt(AdventReward::weight).sum();
 
@@ -182,6 +187,8 @@ public final class CalendarEventService implements Listener {
     }
 
     private void giveAdventGift(Player player, int day) {
+        ConfigManager.Settings settings = configManager.get();
+        boolean german = "de".equals(settings.language());
         List<ItemStack> items = new ArrayList<>();
         String summary;
 
@@ -192,14 +199,16 @@ public final class CalendarEventService implements Listener {
             items.add(new ItemStack(Material.ICE_CRYSTAL, 4));
             items.add(new ItemStack(Material.COOKIE, 8));
             items.add(new ItemStack(Material.RED_CANDLE, 4));
-            summary = "2x Diamant, 1x Goldener Apfel, Schallplatte 'Flurry', 4x Eiskristalle, 8x Kekse & 4x Weihnachtskerzen";
+            summary = german
+                    ? "2x Diamant, 1x Goldener Apfel, Schallplatte 'Flurry', 4x Eiskristalle, 8x Kekse & 4x Weihnachtskerzen"
+                    : "2x Diamond, 1x Golden Apple, Music Disc 'Flurry', 4x Ice Crystals, 8x Cookies & 4x Holiday Candles";
         } else {
             AdventReward reward = rollReward();
             int amount = reward.minAmount() == reward.maxAmount()
                     ? reward.minAmount()
                     : ThreadLocalRandom.current().nextInt(reward.minAmount(), reward.maxAmount() + 1);
             items.add(new ItemStack(reward.material(), amount));
-            summary = amount + "x " + reward.displayName();
+            summary = amount + "x " + reward.displayName(german);
         }
 
         for (ItemStack item : items) {
@@ -209,10 +218,14 @@ public final class CalendarEventService implements Listener {
             }
         }
 
-        String title = (day == 24)
-                ? "<gradient:#ff4d4d:#ffd700><bold>Heiligabend-Geschenk (24. Dez)!</bold></gradient>"
-                : "<gradient:#ffd700:#7dd3fc><bold>Adventskalender – Tuerchen " + day + "</bold></gradient>";
-        player.sendMessage(MM.deserialize(title + " <gray>Du hast <white>" + summary + "</white> erhalten!</gray>"));
+        String template = (day == 24)
+                ? settings.message("advent-eve-message", "<gold>Christmas Eve Gift!</gold> <white><reward></white>")
+                : settings.message("advent-day-message", "<gold>Advent Calendar – Day <day></gold> <white><reward></white>");
+        player.sendMessage(MM.deserialize(
+                template,
+                Placeholder.unparsed("day", String.valueOf(day)),
+                Placeholder.unparsed("reward", summary)
+        ));
         player.playSound(player.getLocation(), Sound.ENTITY_PLAYER_LEVELUP, 0.45f, 1.35f);
     }
 

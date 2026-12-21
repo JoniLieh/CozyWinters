@@ -119,10 +119,11 @@ public final class WinterCommand implements BasicCommand {
                     Placeholder.component("world_status", worldStatus)
             ));
             String realBiome = ConfigManager.normalizeKey(player.getLocation().getBlock().getBiome().getKey().asString());
-            String mappedBiome = settings.biomeMappings().getOrDefault(realBiome, "unveraendert");
+            String unchangedLabel = settings.message("biome-unchanged", "unchanged");
+            String mappedBiome = settings.biomeMappings().getOrDefault(realBiome, unchangedLabel);
             String src = plugin.getBiomeMappingCache().isUsingLiveRegistry() ? "REGISTRY_DATA" : "Fallback";
             sender.sendMessage(MM.deserialize(
-                    "<gray>• Dein Biom:</gray> <white><real></white> <dark_gray>→</dark_gray> <aqua><mapped></aqua> <dark_gray>(<src>, <count> Chunks gespooft)</dark_gray>",
+                    settings.message("status-line-biome", "<gray>• Your Biome:</gray> <white><real></white> <dark_gray>→</dark_gray> <aqua><mapped></aqua> <dark_gray>(<src>, <count> chunks spoofed)</dark_gray>"),
                     Placeholder.unparsed("real", realBiome),
                     Placeholder.unparsed("mapped", mappedBiome),
                     Placeholder.unparsed("src", src),

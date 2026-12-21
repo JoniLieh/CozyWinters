@@ -78,14 +78,16 @@ public final class CozyWinterPlugin extends JavaPlugin {
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(
                         "winter",
-                        "Verwaltet den CozyWinters-Status und Winter-Effekte",
+                        "Manage CozyWinters status and winter atmosphere",
                         List.of("cozywinters", "cozywinter"),
                         new WinterCommand(this)
                 )
         );
 
-        getLogger().info("CozyWinters aktiviert | Modus: " + configManager.get().mode()
-                + " | Winter: " + (seasonService.isWinterActive() ? "AKTIV" : "INAKTIV"));
+        getLogger().info("CozyWinters enabled | Mode: " + configManager.get().mode()
+                + " | Preset: " + configManager.get().preset()
+                + " | Language: " + configManager.get().language()
+                + " | Winter: " + (seasonService.isWinterActive() ? "ACTIVE" : "INACTIVE"));
     }
 
     @Override

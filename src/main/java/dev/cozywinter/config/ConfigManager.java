@@ -26,7 +26,8 @@ public final class ConfigManager {
     private static final Pattern MODE_LINE_PATTERN = Pattern.compile("(?m)^(\\s*mode\\s*:\\s*)([^#\\r\\n]*?)(\\s*(?:#.*)?)$");
 
     private static final Map<String, String> DEFAULT_BIOME_MAPPINGS = createDefaultBiomeMappings();
-    private static final Map<String, String> DEFAULT_MESSAGES = createDefaultMessages();
+    private static final Map<String, String> DEFAULT_MESSAGES_EN = createDefaultMessagesEn();
+    private static final Map<String, String> DEFAULT_MESSAGES_DE = createDefaultMessagesDe();
 
     private final JavaPlugin plugin;
     private final File configFile;
@@ -77,6 +78,8 @@ public final class ConfigManager {
     }
 
     private Settings parseSettings(YamlConfiguration yaml) {
+        String language = normalizeLanguage(yaml.getString("language", "en"));
+        boolean isGerman = "de".equals(language);
         WinterPreset preset = WinterPreset.fromString(yaml.getString("preset", "COZY_DEFAULT"), WinterPreset.COZY_DEFAULT);
         WinterMode mode = WinterMode.fromString(yaml.getString("mode", "AUTO"), WinterMode.AUTO);
 
@@ -85,7 +88,7 @@ public final class ConfigManager {
         try {
             timezone = ZoneId.of(tzRaw);
         } catch (Exception ex) {
-            plugin.getLogger().warning("Ungueltige Zeitzone '" + tzRaw + "', nutze Europe/Berlin.");
+            plugin.getLogger().warning("Invalid timezone '" + tzRaw + "', falling back to Europe/Berlin.");
             timezone = ZoneId.of("Europe/Berlin");
         }
 
@@ -95,10 +98,10 @@ public final class ConfigManager {
         boolean christmasEnabled = yaml.getBoolean("christmas.enabled", true);
         MonthDay christmasStart = parseMonthDay(yaml.getString("christmas.start", "12-20"), MonthDay.of(12, 20));
         MonthDay christmasEnd = parseMonthDay(yaml.getString("christmas.end", "12-26"), MonthDay.of(12, 26));
-        String christmasJoinMessage = yaml.getString(
-                "christmas.join-message",
-                "<gradient:#ff4d4d:#ffd700>Frohe Weihnachten!</gradient> <gray>Geniess die gemütliche Winterzeit auf dem Server.</gray>"
-        );
+        String defaultChristmasMsg = isGerman
+                ? "<gradient:#ff4d4d:#ffd700>Frohe Weihnachten!</gradient> <gray>Geniess die gemütliche Winterzeit auf dem Server.</gray>"
+                : "<gradient:#ff4d4d:#ffd700>Merry Christmas!</gradient> <gray>Enjoy the cozy winter season on the server.</gray>";
+        String christmasJoinMessage = yaml.getString("christmas.join-message", defaultChristmasMsg);
 
         Set<String> enabledWorlds = new HashSet<>();
         for (String world : yaml.getStringList("enabled-worlds")) {
@@ -185,12 +188,13 @@ public final class ConfigManager {
         boolean adventCalendarEnabled = yaml.getBoolean("events.advent-calendar", true);
         boolean newYearFireworksEnabled = yaml.getBoolean("events.new-year-fireworks", true);
 
-        // Messages (built-in German defaults + optional overrides)
-        Map<String, String> messages = new HashMap<>(DEFAULT_MESSAGES);
+        // Messages (built-in EN or DE defaults + optional overrides for any language)
+        Map<String, String> messages = new HashMap<>(isGerman ? DEFAULT_MESSAGES_DE : DEFAULT_MESSAGES_EN);
         applyStringMapSection(yaml.getConfigurationSection("messages"), messages);
         applyStringMapSection(yaml.getConfigurationSection("overrides.messages"), messages);
 
         return new Settings(
+                language,
                 preset,
                 mode,
                 timezone,
@@ -364,7 +368,44 @@ public final class ConfigManager {
         return Collections.unmodifiableMap(m);
     }
 
-    private static Map<String, String> createDefaultMessages() {
+    private static String normalizeLanguage(String raw) {
+        if (raw == null || raw.isBlank()) {
+            return "en";
+        }
+        String lower = raw.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("de") ? "de" : "en";
+    }
+
+    private static Map<String, String> createDefaultMessagesEn() {
+        Map<String, String> m = new HashMap<>();
+        m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters</bold></gradient> <dark_gray>»</dark_gray> ");
+        m.put("no-permission", "<red>You do not have permission to do that.</red>");
+        m.put("player-only", "<red>This command can only be used by players.</red>");
+        m.put("unknown-subcommand", "<red>Unknown subcommand. Use <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
+        m.put("mode-changed", "<gray>Mode set to <aqua><mode></aqua>. Winter is now <status>.</gray>");
+        m.put("status-active", "<aqua>ACTIVE</aqua>");
+        m.put("status-inactive", "<gray>INACTIVE</gray>");
+        m.put("status-header", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters Status</bold></gradient>");
+        m.put("status-line-mode", "<gray>• Mode:</gray> <white><mode></white> <gray>(Winter: <status><gray> | Preset: <white><preset></white>)</gray>");
+        m.put("status-line-date", "<gray>• Date:</gray> <white><date></white> <dark_gray>(<timezone>)</dark_gray>");
+        m.put("status-line-window", "<gray>• Winter Window:</gray> <white><start></white> <gray>to</gray> <white><end></white>");
+        m.put("status-line-world", "<gray>• Current World (<world>):</gray> <world_status>");
+        m.put("status-line-biome", "<gray>• Your Biome:</gray> <white><real></white> <dark_gray>→</dark_gray> <aqua><mapped></aqua> <dark_gray>(<src>, <count> chunks spoofed)</dark_gray>");
+        m.put("biome-unchanged", "unchanged");
+        m.put("world-enabled", "<green>Enabled</green>");
+        m.put("world-disabled", "<yellow>Ignored</yellow>");
+        m.put("refresh-started", "<gray>Refreshing <white><chunks></white> chunks for <white><players></white> player(s)...</gray>");
+        m.put("snow-started", "<aqua>Snowfall</aqua> <gray>started in world <white><world></white>.</gray>");
+        m.put("snow-stopped", "<gray>Snowfall stopped in world <white><world></white>.</gray>");
+        m.put("snow-not-winter", "<yellow>Note: Winter is currently inactive – it will rain instead of snow.</yellow>");
+        m.put("reloaded", "<green>Configuration and biome cache reloaded live.</green>");
+        m.put("fireplace-actionbar", "<gradient:#fb923c:#fde047>✦ The fireplace crackles warmly… ✦</gradient>");
+        m.put("advent-day-message", "<gradient:#ffd700:#7dd3fc><bold>Advent Calendar – Day <day></bold></gradient> <gray>You received <white><reward></white>!</gray>");
+        m.put("advent-eve-message", "<gradient:#ff4d4d:#ffd700><bold>Christmas Eve Gift (Dec 24)!</bold></gradient> <gray>You received <white><reward></white>!</gray>");
+        return Collections.unmodifiableMap(m);
+    }
+
+    private static Map<String, String> createDefaultMessagesDe() {
         Map<String, String> m = new HashMap<>();
         m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters</bold></gradient> <dark_gray>»</dark_gray> ");
         m.put("no-permission", "<red>Dazu hast du keine Berechtigung.</red>");
@@ -378,6 +419,8 @@ public final class ConfigManager {
         m.put("status-line-date", "<gray>• Datum:</gray> <white><date></white> <dark_gray>(<timezone>)</dark_gray>");
         m.put("status-line-window", "<gray>• Winterzeitraum:</gray> <white><start></white> <gray>bis</gray> <white><end></white>");
         m.put("status-line-world", "<gray>• Aktuelle Welt (<world>):</gray> <world_status>");
+        m.put("status-line-biome", "<gray>• Dein Biom:</gray> <white><real></white> <dark_gray>→</dark_gray> <aqua><mapped></aqua> <dark_gray>(<src>, <count> Chunks gespooft)</dark_gray>");
+        m.put("biome-unchanged", "unveraendert");
         m.put("world-enabled", "<green>Aktiviert</green>");
         m.put("world-disabled", "<yellow>Ignoriert</yellow>");
         m.put("refresh-started", "<gray>Aktualisiere <white><chunks></white> Chunks fuer <white><players></white> Spieler...</gray>");
@@ -385,10 +428,14 @@ public final class ConfigManager {
         m.put("snow-stopped", "<gray>Schneefall in Welt <white><world></white> gestoppt.</gray>");
         m.put("snow-not-winter", "<yellow>Hinweis: Winter ist aktuell inaktiv – es wird Regen statt Schnee fallen.</yellow>");
         m.put("reloaded", "<green>Konfiguration und Biom-Cache wurden live neu geladen.</green>");
+        m.put("fireplace-actionbar", "<gradient:#fb923c:#fde047>✦ Es knistert gemütlich am Kamin… ✦</gradient>");
+        m.put("advent-day-message", "<gradient:#ffd700:#7dd3fc><bold>Adventskalender – Türchen <day></bold></gradient> <gray>Du hast <white><reward></white> erhalten!</gray>");
+        m.put("advent-eve-message", "<gradient:#ff4d4d:#ffd700><bold>Heiligabend-Geschenk (24. Dez)!</bold></gradient> <gray>Du hast <white><reward></white> erhalten!</gray>");
         return Collections.unmodifiableMap(m);
     }
 
     public record Settings(
+            String language,
             WinterPreset preset,
             WinterMode mode,
             ZoneId timezone,
@@ -455,7 +502,7 @@ public final class ConfigManager {
     ) {
         public Settings withMode(WinterMode newMode) {
             return new Settings(
-                    preset, newMode, timezone, winterStart, winterEnd,
+                    language, preset, newMode, timezone, winterStart, winterEnd,
                     christmasEnabled, christmasStart, christmasEnd, christmasJoinMessage,
                     enabledWorlds, biomeMappings,
                     chunksPerTick, weatherEnabled, suppressThunder, gentleSnowEnabled,

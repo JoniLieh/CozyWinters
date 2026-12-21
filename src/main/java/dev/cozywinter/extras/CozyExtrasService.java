@@ -11,7 +11,6 @@ import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.season.SeasonService;
-import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -60,8 +59,6 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class CozyExtrasService implements Listener {
 
     private static final MiniMessage MM = MiniMessage.miniMessage();
-    private static final Component FIREPLACE_ACTIONBAR = MM.deserialize(
-            "<gradient:#fb923c:#fde047>✦ Es knistert gemütlich am Kamin… ✦</gradient>");
     private static final PotionEffect FIREPLACE_REGEN = new PotionEffect(
             PotionEffectType.REGENERATION, 90, 0, true, false, false);
 
@@ -448,7 +445,10 @@ public final class CozyExtrasService implements Listener {
                 long prev = lastFireplaceMessageMs.getOrDefault(player.getUniqueId(), 0L);
                 if (nowMs - prev > 12_000L) {
                     lastFireplaceMessageMs.put(player.getUniqueId(), nowMs);
-                    player.sendActionBar(FIREPLACE_ACTIONBAR);
+                    String actionbar = settings.message("fireplace-actionbar", "");
+                    if (!actionbar.isBlank()) {
+                        player.sendActionBar(MM.deserialize(actionbar));
+                    }
                 }
             }
         }

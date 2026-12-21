@@ -36,7 +36,7 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 
 ## Presets & Configuration
 
-`config.yml` is intentionally slim and preset-driven. All default biome mappings and German MiniMessage texts are built-in and can be selectively overridden under `overrides:`.
+`config.yml` is intentionally slim and preset-driven. Built-in **English (`en`)** and **German (`de`)** translations are included via `language: en | de`, and any message (including the fireplace actionbar and Advent messages) can be customized for any other language under `overrides.messages:`.
 
 | Preset | Description |
 | :--- | :--- |

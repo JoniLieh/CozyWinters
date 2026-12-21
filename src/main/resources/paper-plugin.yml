@@ -2,7 +2,7 @@ name: CozyWinters
 version: '${version}'
 main: dev.cozywinter.CozyWinterPlugin
 api-version: '26.4'
-description: Gemütliche, rein client-seitige Winter- und Weihnachtsatmosphäre ohne Survival-Nachteile.
+description: Lightweight, cozy winter & holiday atmosphere for Survival servers without survival penalties.
 authors:
   - JoniLieh
 
@@ -15,8 +15,8 @@ dependencies:
 
 permissions:
   cozywinter.status:
-    description: Zeigt den aktuellen CozyWinter-Status an.
+    description: View the current CozyWinters status.
     default: true
   cozywinter.admin:
-    description: Verwaltet CozyWinter-Modi, Schneefall und Konfigurations-Reload.
+    description: Manage CozyWinters modes, snowfall, and config reloads.
     default: op
