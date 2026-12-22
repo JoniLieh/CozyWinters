@@ -149,7 +149,8 @@ public final class ConfigManager {
 
         boolean iceFreezeEnabled = firstBoolean(yaml, "ground-effects.ice-freezing", "ground-effects.ice-freezing.enabled", preset.iceFreezeEnabled);
         boolean iciclesEnabled = yaml.getBoolean("ground-effects.icicles", preset.iciclesEnabled);
-        int iceMaxBlockLight = Math.clamp(yaml.getInt("ground-effects.ice-freezing.max-block-light", 11), 0, 15);
+        int iceMaxBlockLight = Math.clamp(firstInt(yaml, "ground-effects.ice-max-block-light", "ground-effects.ice-freezing.max-block-light", 11), 0, 15);
+        int icicleMaxBlockLight = Math.clamp(yaml.getInt("ground-effects.icicle-max-block-light", 13), 0, 15);
         int iceProtectFarmlandRadius = Math.clamp(yaml.getInt("ground-effects.ice-freezing.protect-farmland-radius", 4), 0, 8);
         boolean iceRequireAdjacent = yaml.getBoolean("ground-effects.ice-freezing.require-adjacent-solid-or-ice", true);
 
@@ -229,6 +230,7 @@ public final class ConfigManager {
                 iceFreezeEnabled,
                 iciclesEnabled,
                 iceMaxBlockLight,
+                icicleMaxBlockLight,
                 iceProtectFarmlandRadius,
                 iceRequireAdjacent,
                 autoMeltEnabled,
@@ -470,6 +472,7 @@ public final class ConfigManager {
             boolean iceFreezeEnabled,
             boolean iciclesEnabled,
             int iceMaxBlockLight,
+            int icicleMaxBlockLight,
             int iceProtectFarmlandRadius,
             boolean iceRequireAdjacent,
             boolean autoMeltEnabled,
@@ -510,7 +513,7 @@ public final class ConfigManager {
                     longerNightsEnabled, nightExtensionPercent,
                     groundMode, groundIntervalTicks, groundAttemptsPerCycle, groundRadiusChunks,
                     snowAccumEnabled, snowOnlyDuringSnowfall, snowMaxLayers, snowMaxBlockLight, snowNaturalBlocksOnly,
-                    iceFreezeEnabled, iciclesEnabled, iceMaxBlockLight, iceProtectFarmlandRadius, iceRequireAdjacent,
+                    iceFreezeEnabled, iciclesEnabled, iceMaxBlockLight, icicleMaxBlockLight, iceProtectFarmlandRadius, iceRequireAdjacent,
                     autoMeltEnabled, autoMeltColumnsPerTick,
                     auroraEnabled, auroraOnlyClearNight, auroraIntervalTicks, auroraParticlesPerPlayer,
                     auroraHeightOffset, auroraRadius,

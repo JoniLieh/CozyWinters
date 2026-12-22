@@ -378,7 +378,7 @@ public final class GroundWinterService {
                 return;
             }
             Block nextTip = world.getBlockAt(x, tipY - 1, z);
-            if (nextTip.getType() != Material.AIR || nextTip.getLightFromBlocks() >= settings.iceMaxBlockLight()) {
+            if (nextTip.getType() != Material.AIR || nextTip.getLightFromBlocks() >= settings.icicleMaxBlockLight()) {
                 return;
             }
             // Keep at least 2 air blocks below the new tip so it never hits floors/doors/heads
@@ -396,7 +396,7 @@ public final class GroundWinterService {
             return;
         }
 
-        if (below.getType() != Material.AIR || below.getLightFromBlocks() >= settings.iceMaxBlockLight()) {
+        if (below.getType() != Material.AIR || below.getLightFromBlocks() >= settings.icicleMaxBlockLight()) {
             return;
         }
         // Exterior-only check (safe against unloaded neighbor chunks)

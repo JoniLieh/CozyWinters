@@ -60,6 +60,7 @@ ground-effects:
   # natural-blocks-only: true        # protects roofs, paths, redstone & builds from snow
   # ice-freezing: true
   # icicles: true                    # 26.4 exterior roof overhang icicles (+ auto-melt in spring)
+  # icicle-max-block-light: 13       # light threshold for roof icicles (lanterns melt 1-2 blocks nearby)
   # auto-melt: true                  # fast systematic thaw on /winter off or spring
 
 extras:
