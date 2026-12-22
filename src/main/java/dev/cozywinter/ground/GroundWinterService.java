@@ -16,9 +16,13 @@ import org.bukkit.block.data.Snowable;
 import org.bukkit.block.data.type.Icicle;
 import org.bukkit.block.data.type.Snow;
 import org.bukkit.block.data.type.Speleothem;
+import org.bukkit.entity.Boat;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.LivingEntity;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
+import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayDeque;
 import java.util.EnumSet;
@@ -319,7 +323,21 @@ public final class GroundWinterService {
         Material surfaceType = surface.getType();
 
         if (allowIce && surfaceType == Material.WATER) {
-            tryFreezeWater(surface, above, settings);
+            if (tryFreezeWater(surface, above, settings) && world.hasStorm()) {
+                // During active snowfall, water freezes faster: try spreading to 1 adjacent water block
+                BlockFace spreadFace = HORIZONTAL_FACES[ThreadLocalRandom.current().nextInt(HORIZONTAL_FACES.length)];
+                int nx = x + spreadFace.getModX();
+                int nz = z + spreadFace.getModZ();
+                if (((nx >> 4) == (x >> 4) && (nz >> 4) == (z >> 4)) || world.isChunkLoaded(nx >> 4, nz >> 4)) {
+                    Block neighbor = world.getBlockAt(nx, y, nz);
+                    if (neighbor.getType() == Material.WATER) {
+                        String nBiome = ConfigManager.normalizeKey(world.getBiome(nx, y, nz).getKey().asString());
+                        if (settings.biomeMappings().containsKey(nBiome)) {
+                            tryFreezeWater(neighbor, world.getBlockAt(nx, y + 1, nz), settings);
+                        }
+                    }
+                }
+            }
             return;
         }
 
@@ -454,24 +472,64 @@ public final class GroundWinterService {
         return Tag.STAIRS.isTagged(mat) || Tag.SLABS.isTagged(mat) || Tag.PLANKS.isTagged(mat);
     }
 
-    private void tryFreezeWater(Block water, Block above, ConfigManager.Settings settings) {
+    private boolean tryFreezeWater(Block water, Block above, ConfigManager.Settings settings) {
         if (above.getType() != Material.AIR) {
-            return;
+            return false;
         }
         if (above.getLightFromSky() < 15 || water.getLightFromBlocks() >= settings.iceMaxBlockLight()) {
-            return;
+            return false;
         }
         if (!(water.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) {
-            return;
+            return false;
         }
         if (settings.iceRequireAdjacent() && !hasAdjacentSolidOrIce(water)) {
-            return;
+            return false;
+        }
+        // Protect sugar cane along riverbanks/beaches (Vanilla sugar cane breaks if its water freezes)
+        if (isAdjacentToSugarCane(water)) {
+            return false;
         }
         int farmRadius = settings.iceProtectFarmlandRadius();
         if (farmRadius > 0 && isNearFarmland(water, farmRadius)) {
-            return;
+            return false;
+        }
+        // Never freeze water containing any living entity (players, fish, mobs) or boat -> prevents suffocation!
+        if (hasEntityInWater(water)) {
+            return false;
         }
         water.setType(Material.ICE, false);
+        return true;
+    }
+
+    private static boolean isAdjacentToSugarCane(Block water) {
+        World world = water.getWorld();
+        int bx = water.getX();
+        int by = water.getY();
+        int bz = water.getZ();
+        int cx = bx >> 4;
+        int cz = bz >> 4;
+        for (BlockFace face : HORIZONTAL_FACES) {
+            int nx = bx + face.getModX();
+            int nz = bz + face.getModZ();
+            if ((nx >> 4 != cx || nz >> 4 != cz) && !world.isChunkLoaded(nx >> 4, nz >> 4)) {
+                continue;
+            }
+            if (world.getBlockAt(nx, by + 1, nz).getType() == Material.SUGAR_CANE
+                    || world.getBlockAt(nx, by, nz).getType() == Material.SUGAR_CANE) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean hasEntityInWater(Block water) {
+        BoundingBox box = BoundingBox.of(water).expand(0.35, 0.5, 0.35);
+        for (Entity entity : water.getWorld().getNearbyEntities(box)) {
+            if (entity instanceof LivingEntity || entity instanceof Boat) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void tryPlaceSnow(Block surface, Block above, ConfigManager.Settings settings) {
