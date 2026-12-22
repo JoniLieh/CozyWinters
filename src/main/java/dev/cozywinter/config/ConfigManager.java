@@ -144,7 +144,7 @@ public final class ConfigManager {
         boolean snowAccumEnabled = firstBoolean(yaml, "ground-effects.snow-accumulation.enabled", "ground-effects.snow", true);
         boolean snowOnlyDuringSnowfall = firstBoolean(yaml, "ground-effects.only-during-snowfall", "ground-effects.snow-accumulation.only-during-snowfall", preset.snowOnlyDuringSnowfall);
         int snowMaxLayers = Math.clamp(firstInt(yaml, "ground-effects.snow-max-layers", "ground-effects.snow-accumulation.max-layers", preset.snowMaxLayers), 1, 8);
-        int snowMaxBlockLight = Math.clamp(yaml.getInt("ground-effects.snow-accumulation.max-block-light", 11), 0, 15);
+        int snowMaxBlockLight = Math.clamp(firstInt(yaml, "ground-effects.snow-max-block-light", "ground-effects.snow-accumulation.max-block-light", 12), 0, 15);
         boolean snowNaturalBlocksOnly = firstBoolean(yaml, "ground-effects.natural-blocks-only", "ground-effects.snow-accumulation.natural-blocks-only", true);
 
         boolean iceFreezeEnabled = firstBoolean(yaml, "ground-effects.ice-freezing", "ground-effects.ice-freezing.enabled", preset.iceFreezeEnabled);

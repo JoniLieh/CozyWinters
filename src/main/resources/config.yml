@@ -56,6 +56,7 @@ weather:
 ground-effects:
   # mode: SERVER_BLOCKS              # NONE (pure client) | SERVER_BLOCKS (real snow, ice & icicles)
   # snow-max-layers: 1               # 1-8
+  # snow-max-block-light: 12         # matches Vanilla (torches melt snow at block light >= 12)
   # only-during-snowfall: true
   # natural-blocks-only: true        # protects roofs, paths, redstone & builds from snow
   # ice-freezing: true
