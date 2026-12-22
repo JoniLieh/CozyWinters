@@ -17,6 +17,14 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 
 ---
 
+## Why CozyWinters?
+
+Most season plugins turn winter into a survival chore with temperature damage, freezing mechanics, ruined crops, and heavy overhead. I built **CozyWinters** for my own Survival server because I just wanted a **cozy, atmospheric winter and holiday season** — real snowfall, warm fireplaces, Christmas tree lights, roof icicles, and a daily Advent gift — **without punishing gameplay, client mods, or permanently messing up the world**.
+
+Everything stays lightweight, configurable via simple presets, and cleanly respects existing plugins like ViaVersion/ViaBackwards, BlueMap, and ViewDistanceTweaks.
+
+---
+
 ## Features
 
 ### Client-Side Biome Spoofing (Netty I/O Thread, 0 ms Main-Thread Impact)
