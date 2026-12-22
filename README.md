@@ -12,8 +12,8 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 | :---: | :---: |
 | ![Frozen River at Sunset](assets/frozen-river-sunset.png)<br>*Frozen river & snowy landscape at sunset* | ![Christmas Tree Lights](assets/christmas-tree.png)<br>*Calm multi-color fairy lights on lit spruce trees* |
 | ![Indoor Coziness](assets/indoor-cozy.png)<br>*Campfire warmth aura, candles & 26.4 Ice Crystals* | ![Lantern Halos](assets/lantern-halos.png)<br>*Warm & soul lantern glow halos* |
-| ![Roof Icicles](assets/roof-icicles.png)<br>*26.4 growing exterior roof icicles* | ![Biome Whitelist Boundary](assets/biome-boundary.png)<br>*Strict whitelist: badlands stay warm next to snowy plains* |
-| ![Snow Fox](assets/snow-fox.png)<br>*Winter wildlife: natural snow foxes* | ![Snowfall Fog](assets/snowfall-fog.png)<br>*Gentle snowfall across temperate biomes* |
+| ![Roof Icicles](assets/roof-icicles.png)<br>*26.4 growing exterior roof icicles* | ![Snow Fox](assets/snow-fox.png)<br>*Winter wildlife: natural snow foxes* |
+| ![Snowfall Fog](assets/snowfall-fog.png)<br>*Gentle snowfall across temperate biomes* | |
 
 ---
 
