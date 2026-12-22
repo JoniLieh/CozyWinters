@@ -1,5 +1,5 @@
 # ==============================================================================
-# CozyWinters Configuration (Paper 26.4+ | Slim Preset Config)
+# CozyWinters Configuration (Paper 26.4+)
 # ==============================================================================
 # Note: This file is NEVER overwritten on server shutdown.
 # Only /winter on|off|auto updates the "mode:" line in-place.
@@ -9,15 +9,7 @@
 # ==============================================================================
 
 # Built-in language: en (English) | de (Deutsch)
-# Any individual message can also be translated under "overrides.messages:"
 language: en
-
-# Preset (sets sensible defaults for ground, weather, extras & wildlife):
-#   COZY_DEFAULT     -> Real 1-layer snow, ice & roof icicles + auto-melt + 75% night snow + all extras
-#   PURE_CLIENT      -> Zero world/block changes on disk, biome spoofing + snowfall + cozy extras only
-#   HEAVY_WINTER     -> Up to 3 snow layers, ice & icicles, 100% night snowfall, ambient snow + all extras
-#   PERFORMANCE_LITE -> Minimal setup (biome spoofing only, no ground blocks, no particles/wildlife)
-preset: COZY_DEFAULT
 
 # Operating mode: AUTO (real-life date) | ON (always winter) | OFF (paused)
 mode: AUTO
@@ -39,51 +31,54 @@ christmas:
 enabled-worlds:
   - "world"
 
-# ------------------------------------------------------------------------------
-# Optional Overrides (commented out = uses value from the active preset)
-# ------------------------------------------------------------------------------
+# Weather & snowfall control
 weather:
   enabled: true
-  suppress-thunder: true
-  # snow-chance-day-percent: 20
-  # snow-chance-night-percent: 75    # 100 = snow every winter night at sunset
-  # snow-duration-seconds: 480
-  # Optional slightly longer winter nights (e.g. 15 = nights ~15% longer; default: false)
+  # Set true to block thunderstorms during winter (false keeps Channeling/Charged Creepers working)
+  suppress-thunder: false
+  gentle-snow-enabled: true
+  snow-chance-day-percent: 20
+  snow-chance-night-percent: 75
+  snow-duration-seconds: 480
+  # Optional slightly longer winter nights (e.g. 15 = nights ~15% longer)
   longer-nights: false
   night-extension-percent: 15
 
+# Ground snow, ice & 26.4 roof icicles
 ground-effects:
-  # mode: SERVER_BLOCKS              # NONE (pure client) | SERVER_BLOCKS (real snow, ice & icicles)
-  # snow-max-layers: 1               # 1-8
-  # only-during-snowfall: true
-  # natural-blocks-only: true        # protects roofs, paths, redstone & builds from snow
-  # ice-freezing: true
-  # icicles: true                    # 26.4 exterior roof overhang icicles (+ auto-melt in spring)
-  # auto-melt: true                  # fast systematic thaw on /winter off or spring
+  # NONE (pure client, zero world changes) | SERVER_BLOCKS (real snow, ice & icicles)
+  mode: SERVER_BLOCKS
+  snow-max-layers: 1
+  only-during-snowfall: true
+  natural-blocks-only: true
+  ice-freezing: true
+  icicles: true
+  auto-melt: true
 
+# Cozy atmosphere extras (all individually toggleable)
 extras:
-  # aurora: true                     # Aurora Borealis on clear winter nights
+  aurora: true
   aurora-only-clear-night: true
-  # shooting-stars: true             # Client-side shooting stars on clear winter nights
-  # ambient-snow: false              # Gentle snowflakes even without storm
-  # cold-breath: true                # Subtle cold breath puff outdoors
-  # campfire-cozy: true              # Fireplace warmth aura (embers + gentle regen + actionbar)
-  # candles: true                    # Golden candle sparkles & icy-blue 26.4 Ice Crystal glints
-  # spruce-lights: true              # Calm fairy lights on lit spruce leaves
-  # lantern-halo: true               # Warm/soul glow halo around lanterns
-  # ambient-sounds: true             # Quiet amethyst wind chimes on winter nights/snowfall
+  shooting-stars: true
+  ambient-snow: false
+  cold-breath: true
+  campfire-cozy: true
+  candles: true
+  spruce-lights: true
+  lantern-halo: true
+  ambient-sounds: true
 
+# Winter wildlife (snow foxes, white rabbits & rare adult polar bears)
 wildlife:
-  # enabled: true                    # Snow foxes, white rabbits & rare polar bears in winter
-  convert-spawns: true               # Wild foxes/rabbits -> snow variants (0 extra mobs)
-  rare-polar-bears: true             # Rare adult-only polar bears on snowy shorelines/ice
-  rare-snow-foxes: true              # Rare snow foxes in forests/plains (avoids livestock pens)
-  protect-snow-golems: true          # Snow golems don't melt during winter
+  enabled: true
+  convert-spawns: true
+  rare-polar-bears: true
+  rare-snow-foxes: true
+  protect-snow-golems: true
 
+# Real-life calendar events
 events:
-  # Daily Advent gift on join (Dec 1-24, incl. ores, diamonds, 26.4 Ice Crystals, Snow Bricks & "Flurry" disc)
   advent-calendar: true
-  # Harmless celebratory sky fireworks (Dec 31 23:55 to Jan 1 00:15)
   new-year-fireworks: true
 
 # Optional expert overrides (custom biomes or custom language translations)

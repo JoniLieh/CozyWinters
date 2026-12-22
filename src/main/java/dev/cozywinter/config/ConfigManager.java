@@ -125,7 +125,7 @@ public final class ConfigManager {
 
         // Weather (preset defaults + overrides)
         boolean weatherEnabled = yaml.getBoolean("weather.enabled", true);
-        boolean suppressThunder = yaml.getBoolean("weather.suppress-thunder", true);
+        boolean suppressThunder = yaml.getBoolean("weather.suppress-thunder", false);
         boolean gentleSnowEnabled = yaml.getBoolean("weather.gentle-snow-enabled", true);
         int weatherCheckIntervalSec = Math.max(30, yaml.getInt("weather.check-interval-seconds", 300));
         int snowChanceDayPercent = Math.clamp(yaml.getInt("weather.snow-chance-day-percent", preset.snowChanceDayPercent), 0, 100);
