@@ -1,6 +1,6 @@
 # CozyWinters
 
-A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winter & holiday atmosphere to Survival servers — **with zero survival penalties** (no temperature damage, no slowness, no frozen crops).
+A lightweight, **real-life calendar-driven** **Paper 26.4+** plugin that automatically brings a cozy winter & holiday atmosphere to Survival servers — **set it and forget it**, with **zero survival penalties** (no temperature damage, no slowness, no frozen crops).
 
 ![CozyWinters Preview](assets/winter-preview.gif)
 
@@ -19,13 +19,19 @@ A lightweight, performance-first **Paper 26.4+** plugin that brings a cozy winte
 
 ## Why CozyWinters?
 
-Most season plugins turn winter into a survival chore with temperature damage, freezing mechanics, ruined crops, and heavy overhead. I built **CozyWinters** for my own Survival server because I just wanted a **cozy, atmospheric winter and holiday season** — real snowfall, warm fireplaces, Christmas tree lights, roof icicles, and a daily Advent gift — **without punishing gameplay, client mods, or permanently messing up the world**.
+Most season plugins either turn winter into a survival chore (temperature damage, freezing mechanics, ruined crops) or tie seasons to in-game days instead of the **real-world calendar**. I built **CozyWinters** for my own Survival server because no up-to-date Paper plugin offered **automatic, real-life date-driven winter** — just install it once, leave the server running year-round, and winter automatically arrives in December, celebrates Advent, Christmas, and New Year's Eve, and melts away cleanly when spring comes.
 
 Everything stays lightweight, configurable via simple presets, and cleanly respects existing plugins like ViaVersion/ViaBackwards, BlueMap, and ViewDistanceTweaks.
 
 ---
 
 ## Features
+
+### Real-Life Calendar Automation (Set & Forget)
+- **Automatic Real-World Date Detection (`mode: AUTO`):** Uses your server's real system date (`LocalDate` + configurable IANA timezone, e.g. `Europe/Berlin`) with year-wrapping `MM-DD` windows (default `12-01` to `02-28`).
+- **Zero Admin Maintenance:** Leave CozyWinters installed year-round — when winter starts, snowfall, biomes, and cozy extras activate automatically; when winter ends, everything refreshes and auto-melts back to normal with **0 overhead** during spring/summer/autumn.
+- **Automatic Holiday Events:** Advent Calendar (Dec 1–24), Christmas join greeting (Dec 20–26), and New Year's Eve fireworks (Dec 31 23:55 – Jan 1 00:15) all trigger automatically by real-world date.
+- **Instant Override Anytime:** Admins can still switch `/winter on`, `/winter off`, or `/winter auto` live at any moment.
 
 ### Client-Side Biome Spoofing (Netty I/O Thread, 0 ms Main-Thread Impact)
 - Intercepts outgoing `CHUNK_DATA` and `CHUNK_BIOMES` packets via **PacketEvents** so real Vanilla snow falls across temperate biomes and foliage/grass take on a wintry look.
