@@ -35,3 +35,22 @@ jobs:
           name: CozyWinters ${{ github.ref_name }}
           generate_release_notes: true
           files: build/libs/CozyWinters-*.jar
+
+      - name: Publish to Modrinth
+        env:
+          MODRINTH_TOKEN: ${{ secrets.MODRINTH_TOKEN }}
+        if: env.MODRINTH_TOKEN != ''
+        uses: Kir-Antipov/mc-publish@v3
+        with:
+          modrinth-id: cozywinters
+          modrinth-token: ${{ env.MODRINTH_TOKEN }}
+          name: CozyWinters ${{ github.ref_name }}
+          version: ${{ github.ref_name }}
+          version-type: release
+          loaders: paper
+          game-versions: |
+            26.4
+            26.4.1
+          dependencies: |
+            packetevents(required){modrinth:packetevents}
+          files: build/libs/CozyWinters-*.jar
