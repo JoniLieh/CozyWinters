@@ -84,7 +84,10 @@ public final class CozyExtrasService implements Listener {
     private static final Vector3f HALO_OFFSET = new Vector3f(0.32f, 0.26f, 0.32f);
     private static final Vector3f CANDLE_OFFSET = new Vector3f(0.14f, 0.12f, 0.14f);
 
+    private static final double BREATH_VIEW_DIST_SQ = 24.0 * 24.0;
+
     private record PlayerSnapshot(User user, double x, double y, double z, double dirX, double dirY, double dirZ) {}
+    private record BreathSnapshot(List<User> viewers, double x, double y, double z, double dirX, double dirY, double dirZ) {}
     private record ParticleJob(User user, Particle<?> particle, double x, double y, double z, Vector3f offset, float speed, int count) {}
 
     private final JavaPlugin plugin;
@@ -276,13 +279,61 @@ public final class CozyExtrasService implements Listener {
             return;
         }
 
-        List<PlayerSnapshot> eligible = collectOpenSkyPlayers(settings.enabledWorlds(), false, true);
-        if (eligible.isEmpty()) {
+        Set<String> enabledWorlds = settings.enabledWorlds();
+        List<BreathSnapshot> snapshots = null;
+
+        for (Player emitter : Bukkit.getOnlinePlayers()) {
+            if (emitter.getGameMode() == GameMode.SPECTATOR || emitter.isDead() || emitter.isInWater()) {
+                continue;
+            }
+            World world = emitter.getWorld();
+            if (!enabledWorlds.contains(world.getName())) {
+                continue;
+            }
+            Location loc = emitter.getLocation();
+            int highestY = world.getHighestBlockYAt(loc.getBlockX(), loc.getBlockZ());
+            if (loc.getBlockY() + 2 < highestY) {
+                continue;
+            }
+
+            User emitterUser = PacketEvents.getAPI().getPlayerManager().getUser(emitter);
+            if (emitterUser == null) {
+                continue;
+            }
+
+            List<User> viewers = new ArrayList<>(2);
+            viewers.add(emitterUser);
+
+            // Share breath puff with nearby players (never expose invisible or vanished players!)
+            if (!emitter.isInvisible()) {
+                for (Player viewer : world.getPlayers()) {
+                    if (viewer == emitter || !viewer.canSee(emitter)) {
+                        continue;
+                    }
+                    if (viewer.getLocation().distanceSquared(loc) > BREATH_VIEW_DIST_SQ) {
+                        continue;
+                    }
+                    User viewerUser = PacketEvents.getAPI().getPlayerManager().getUser(viewer);
+                    if (viewerUser != null) {
+                        viewers.add(viewerUser);
+                    }
+                }
+            }
+
+            Vector dir = loc.getDirection();
+            if (snapshots == null) {
+                snapshots = new ArrayList<>(4);
+            }
+            snapshots.add(new BreathSnapshot(viewers, loc.getX(), loc.getY(), loc.getZ(), dir.getX(), dir.getY(), dir.getZ()));
+        }
+
+        if (snapshots == null || snapshots.isEmpty()) {
             return;
         }
 
+        final List<BreathSnapshot> finalSnapshots = snapshots;
         Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-            for (PlayerSnapshot snap : eligible) {
+            for (BreathSnapshot snap : finalSnapshots) {
                 // Spawn slightly below eye level & forward so it never blocks the crosshair
                 double px = snap.x() + snap.dirX() * 0.62;
                 double py = snap.y() + 1.32 + snap.dirY() * 0.25;
@@ -293,8 +344,10 @@ public final class CozyExtrasService implements Listener {
                         (float) (snap.dirY() * 0.35 - 0.08),
                         (float) snap.dirZ()
                 );
-                snap.user().sendPacket(new WrapperPlayServerParticle(
-                        BREATH_PARTICLE, false, new Vector3d(px, py, pz), velocity, 0.055f, 0));
+                for (User viewer : snap.viewers()) {
+                    viewer.sendPacket(new WrapperPlayServerParticle(
+                            BREATH_PARTICLE, false, new Vector3d(px, py, pz), velocity, 0.055f, 0));
+                }
             }
         });
     }
