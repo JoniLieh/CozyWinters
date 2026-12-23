@@ -29,11 +29,33 @@ jobs:
       - name: Build JAR
         run: ./gradlew clean build --no-daemon
 
+      - name: Generate changelog from commits
+        id: changelog
+        run: |
+          PREV_TAG=$(git describe --tags --abbrev=0 HEAD^ 2>/dev/null || echo "")
+          if [ -n "$PREV_TAG" ]; then
+            NOTES=$(git log "$PREV_TAG..HEAD" --pretty=format:"- %s" --no-merges)
+            FULL_LINK="**Full Changelog**: https://github.com/${{ github.repository }}/compare/$PREV_TAG...${{ github.ref_name }}"
+          else
+            NOTES=$(git log -n 20 --pretty=format:"- %s" --no-merges)
+            FULL_LINK=""
+          fi
+          {
+            echo "## CozyWinters ${{ github.ref_name }}"
+            echo ""
+            echo "### Changes"
+            echo "$NOTES"
+            if [ -n "$FULL_LINK" ]; then
+              echo ""
+              echo "$FULL_LINK"
+            fi
+          } > release_notes.md
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: CozyWinters ${{ github.ref_name }}
-          generate_release_notes: true
+          body_path: release_notes.md
           files: build/libs/CozyWinters-*.jar
 
       - name: Publish to Modrinth
@@ -54,3 +76,4 @@ jobs:
           dependencies: |
             packetevents(required){modrinth:packetevents}
           files: build/libs/CozyWinters-*.jar
+          changelog-file: release_notes.md
