@@ -482,6 +482,10 @@ public final class GroundWinterService {
         if (!(water.getBlockData() instanceof Levelled levelled) || levelled.getLevel() != 0) {
             return false;
         }
+        // Protect waterfall top source blocks (water feeding a drop or flowing neighbor)
+        if (isWaterfallSource(water)) {
+            return false;
+        }
         if (settings.iceRequireAdjacent() && !hasAdjacentSolidOrIce(water)) {
             return false;
         }
@@ -499,6 +503,38 @@ public final class GroundWinterService {
         }
         water.setType(Material.ICE, false);
         return true;
+    }
+
+    private static boolean isWaterfallSource(Block water) {
+        World world = water.getWorld();
+        int bx = water.getX();
+        int by = water.getY();
+        int bz = water.getZ();
+        if (by > world.getMinHeight()) {
+            Block under = world.getBlockAt(bx, by - 1, bz);
+            Material underType = under.getType();
+            if (underType == Material.AIR || underType == Material.CAVE_AIR || underType == Material.BUBBLE_COLUMN) {
+                return true;
+            }
+            if (underType == Material.WATER && under.getBlockData() instanceof Levelled ul && ul.getLevel() != 0) {
+                return true;
+            }
+        }
+        int cx = bx >> 4;
+        int cz = bz >> 4;
+        for (BlockFace face : HORIZONTAL_FACES) {
+            int nx = bx + face.getModX();
+            int nz = bz + face.getModZ();
+            if ((nx >> 4 != cx || nz >> 4 != cz) && !world.isChunkLoaded(nx >> 4, nz >> 4)) {
+                continue;
+            }
+            Block neighbor = world.getBlockAt(nx, by, nz);
+            if (neighbor.getType() == Material.WATER
+                    && neighbor.getBlockData() instanceof Levelled nl && nl.getLevel() != 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static boolean isAdjacentToSugarCane(Block water) {

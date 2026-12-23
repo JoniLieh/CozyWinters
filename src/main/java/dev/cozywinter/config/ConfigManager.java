@@ -363,10 +363,10 @@ public final class ConfigManager {
                 "minecraft:stony_shore", "minecraft:mushroom_fields")) {
             m.put(plains, "minecraft:snowy_plains");
         }
-        m.put("minecraft:ocean", "minecraft:cold_ocean");
-        m.put("minecraft:lukewarm_ocean", "minecraft:cold_ocean");
-        m.put("minecraft:deep_ocean", "minecraft:deep_cold_ocean");
-        m.put("minecraft:deep_lukewarm_ocean", "minecraft:deep_cold_ocean");
+        m.put("minecraft:ocean", "minecraft:frozen_ocean");
+        m.put("minecraft:lukewarm_ocean", "minecraft:frozen_ocean");
+        m.put("minecraft:deep_ocean", "minecraft:deep_frozen_ocean");
+        m.put("minecraft:deep_lukewarm_ocean", "minecraft:deep_frozen_ocean");
         return Collections.unmodifiableMap(m);
     }
 
