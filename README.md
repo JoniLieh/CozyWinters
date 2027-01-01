@@ -91,6 +91,27 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 
 ---
 
+## Optional Integrations
+
+### PlaceholderAPI
+Zero overhead when not installed. Available placeholders:
+- `%cozywinters_active%` — `true` / `false` (global winter state)
+- `%cozywinters_status%` — Localized status (`Active`/`Inactive` or `Aktiv`/`Inaktiv`)
+- `%cozywinters_mode%` — Current mode (`AUTO`, `ON`, `OFF`)
+- `%cozywinters_preset%` — Active preset name
+- `%cozywinters_christmas%` — `true` / `false` (Christmas greeting window)
+- `%cozywinters_window%` — Configured winter date window (e.g. `12-01 - 02-28`)
+- `%cozywinters_personal%` — `true` / `false` (player's `/winter toggle` state)
+- `%cozywinters_effective%` — `true` / `false` (winter active + enabled world + not opted out)
+
+### WorldGuard
+Zero overhead when not installed. Custom region flags (all default `ALLOW`):
+- `cozywinters-snow` — Controls snow layers, ice freezing & roof icicles *(also respects WorldGuard's built-in `snow-fall` and `ice-form` flags)*
+- `cozywinters-extras` — Controls cozy particles, campfire aura, ambient sounds & New Year fireworks
+- `cozywinters-wildlife` — Controls extra winter wildlife spawns (snow foxes & polar bears)
+
+---
+
 ## Installation
 
 ### Requirements
@@ -98,7 +119,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 - **[PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.2+** *(installed separately in `plugins/` — not shaded into CozyWinters)*
 
 ### Setup
-1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinters-1.1.0.jar` into your server's `plugins/` directory.
+1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinters-1.2.0.jar` into your server's `plugins/` directory.
 2. Start the server to generate `plugins/CozyWinters/config.yml`.
 3. Choose a `preset` or customize options, then apply live with `/winter reload`.
 
@@ -110,7 +131,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 # Windows (PowerShell)
 .\gradlew.bat clean build
 ```
-The compiled JAR is output to `build/libs/CozyWinters-1.1.0.jar`.
+The compiled JAR is output to `build/libs/CozyWinters-1.2.0.jar`.
 
 ---
 

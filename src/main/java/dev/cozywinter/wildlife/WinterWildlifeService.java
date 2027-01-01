@@ -2,6 +2,7 @@ package dev.cozywinter.wildlife;
 
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.config.PlayerPreferenceService;
+import dev.cozywinter.hook.RegionGuard;
 import dev.cozywinter.season.SeasonService;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -45,18 +46,21 @@ public final class WinterWildlifeService implements Listener {
     private final ConfigManager configManager;
     private final SeasonService seasonService;
     private final PlayerPreferenceService playerPrefs;
+    private final RegionGuard regionGuard;
     private BukkitTask spawnTask;
 
     public WinterWildlifeService(
             JavaPlugin plugin,
             ConfigManager configManager,
             SeasonService seasonService,
-            PlayerPreferenceService playerPrefs
+            PlayerPreferenceService playerPrefs,
+            RegionGuard regionGuard
     ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
         this.playerPrefs = playerPrefs;
+        this.regionGuard = regionGuard;
     }
 
     public void restart() {
@@ -193,6 +197,9 @@ public final class WinterWildlifeService implements Listener {
             }
 
             Location spawnLoc = new Location(world, x + 0.5, y + 1.0, z + 0.5, rnd.nextFloat() * 360f, 0f);
+            if (!regionGuard.isWildlifeAllowed(spawnLoc)) {
+                continue;
+            }
 
             // Try adult-only polar bear on ice or near snowy shoreline (adult-only -> never cub-aggro!)
             if (settings.wildlifeRarePolarBears() && rnd.nextInt(100) < 30 && isPolarBearSpot(ground)) {

@@ -9,6 +9,9 @@ import dev.cozywinter.config.PlayerPreferenceService;
 import dev.cozywinter.events.CalendarEventService;
 import dev.cozywinter.extras.CozyExtrasService;
 import dev.cozywinter.ground.GroundWinterService;
+import dev.cozywinter.hook.CozyWinterPlaceholders;
+import dev.cozywinter.hook.RegionGuard;
+import dev.cozywinter.hook.WorldGuardHook;
 import dev.cozywinter.packet.ChunkBiomeSpoofer;
 import dev.cozywinter.packet.PlayerWorldTracker;
 import dev.cozywinter.refresh.ChunkRefreshService;
@@ -37,6 +40,22 @@ public final class CozyWinterPlugin extends JavaPlugin {
     private CalendarEventService calendarEventService;
     private ChunkBiomeSpoofer chunkBiomeSpoofer;
     private PacketListenerCommon packetListenerHandle;
+    private RegionGuard worldGuardHook;
+    private RegionGuard regionGuard = RegionGuard.ALLOW_ALL;
+    private Runnable papiUnregister;
+
+    @Override
+    public void onLoad() {
+        try {
+            Class.forName("com.sk89q.worldguard.WorldGuard");
+            Class.forName("com.sk89q.worldedit.bukkit.BukkitAdapter");
+            this.worldGuardHook = WorldGuardHook.registerInOnLoad(this);
+        } catch (ClassNotFoundException | NoClassDefFoundError ignored) {
+            // WorldGuard not installed — zero-overhead ALLOW_ALL will be used
+        } catch (Throwable ex) {
+            getLogger().warning("Could not register WorldGuard flags: " + ex.getMessage());
+        }
+    }
 
     @Override
     public void onEnable() {
@@ -45,6 +64,14 @@ public final class CozyWinterPlugin extends JavaPlugin {
 
         this.playerPreferenceService = new PlayerPreferenceService(this, configManager);
         this.playerPreferenceService.load();
+
+        PluginManager pm = Bukkit.getPluginManager();
+        if (this.worldGuardHook != null && pm.isPluginEnabled("WorldGuard")) {
+            this.regionGuard = this.worldGuardHook;
+            getLogger().info("WorldGuard detected — custom flags (cozywinters-snow, cozywinters-extras, cozywinters-wildlife) active.");
+        } else {
+            this.regionGuard = RegionGuard.ALLOW_ALL;
+        }
 
         this.chunkRefreshService = new ChunkRefreshService(this, configManager);
         this.seasonService = new SeasonService(this, configManager, () -> {
@@ -56,10 +83,10 @@ public final class CozyWinterPlugin extends JavaPlugin {
         this.biomeMappingCache = new BiomeMappingCache(this, configManager);
         this.playerWorldTracker = new PlayerWorldTracker(configManager);
         this.weatherService = new WeatherService(this, configManager, seasonService);
-        this.groundWinterService = new GroundWinterService(this, configManager, seasonService, playerPreferenceService);
-        this.cozyExtrasService = new CozyExtrasService(this, configManager, seasonService, playerPreferenceService);
-        this.wildlifeService = new WinterWildlifeService(this, configManager, seasonService, playerPreferenceService);
-        this.calendarEventService = new CalendarEventService(this, configManager, playerPreferenceService);
+        this.groundWinterService = new GroundWinterService(this, configManager, seasonService, playerPreferenceService, regionGuard);
+        this.cozyExtrasService = new CozyExtrasService(this, configManager, seasonService, playerPreferenceService, regionGuard);
+        this.wildlifeService = new WinterWildlifeService(this, configManager, seasonService, playerPreferenceService, regionGuard);
+        this.calendarEventService = new CalendarEventService(this, configManager, playerPreferenceService, regionGuard);
 
         this.biomeMappingCache.rebuild();
         this.seasonService.start();
@@ -70,7 +97,6 @@ public final class CozyWinterPlugin extends JavaPlugin {
         this.wildlifeService.restart();
         this.calendarEventService.restart();
 
-        PluginManager pm = Bukkit.getPluginManager();
         pm.registerEvents(playerWorldTracker, this);
         pm.registerEvents(weatherService, this);
         pm.registerEvents(cozyExtrasService, this);
@@ -79,6 +105,17 @@ public final class CozyWinterPlugin extends JavaPlugin {
 
         this.chunkBiomeSpoofer = new ChunkBiomeSpoofer(seasonService, biomeMappingCache, playerWorldTracker, playerPreferenceService);
         this.packetListenerHandle = PacketEvents.getAPI().getEventManager().registerListener(this.chunkBiomeSpoofer);
+
+        if (pm.isPluginEnabled("PlaceholderAPI")) {
+            try {
+                this.papiUnregister = CozyWinterPlaceholders.tryRegister(this);
+                if (this.papiUnregister != null) {
+                    getLogger().info("PlaceholderAPI detected — registered %cozywinters_*% placeholders.");
+                }
+            } catch (NoClassDefFoundError | Exception ex) {
+                getLogger().warning("Could not register PlaceholderAPI expansion: " + ex.getMessage());
+            }
+        }
 
         getLifecycleManager().registerEventHandler(LifecycleEvents.COMMANDS, event ->
                 event.registrar().register(
@@ -98,6 +135,14 @@ public final class CozyWinterPlugin extends JavaPlugin {
     @Override
     public void onDisable() {
         // Wichtig: config.yml wird beim Shutdown NIEMALS ueberschrieben.
+        if (papiUnregister != null) {
+            try {
+                papiUnregister.run();
+            } catch (Throwable ignored) {
+                // Ignore during shutdown if PlaceholderAPI disabled first
+            }
+            papiUnregister = null;
+        }
         if (packetListenerHandle != null) {
             PacketEvents.getAPI().getEventManager().unregisterListener(packetListenerHandle);
             packetListenerHandle = null;

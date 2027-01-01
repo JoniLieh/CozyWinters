@@ -3,6 +3,7 @@ package dev.cozywinter.ground;
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.config.GroundMode;
 import dev.cozywinter.config.PlayerPreferenceService;
+import dev.cozywinter.hook.RegionGuard;
 import dev.cozywinter.season.SeasonService;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -81,6 +82,7 @@ public final class GroundWinterService {
     private final ConfigManager configManager;
     private final SeasonService seasonService;
     private final PlayerPreferenceService playerPrefs;
+    private final RegionGuard regionGuard;
 
     private BukkitTask winterTask;
     private BukkitTask meltScanTask;
@@ -95,12 +97,14 @@ public final class GroundWinterService {
             JavaPlugin plugin,
             ConfigManager configManager,
             SeasonService seasonService,
-            PlayerPreferenceService playerPrefs
+            PlayerPreferenceService playerPrefs,
+            RegionGuard regionGuard
     ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
         this.playerPrefs = playerPrefs;
+        this.regionGuard = regionGuard;
     }
 
     public void restart() {
@@ -378,6 +382,9 @@ public final class GroundWinterService {
             return;
         }
         Block below = world.getBlockAt(x, roofY - 1, z);
+        if (!regionGuard.isSnowAllowed(below.getLocation())) {
+            return;
+        }
 
         // If an icicle already hangs here, occasionally grow it downward (up to MAX_ROOF_ICICLE_LENGTH)
         if (below.getType() == Material.ICICLE) {
@@ -519,6 +526,9 @@ public final class GroundWinterService {
         if (hasEntityInWater(water)) {
             return false;
         }
+        if (!regionGuard.isIceAllowed(water.getLocation())) {
+            return false;
+        }
         water.setType(Material.ICE, false);
         return true;
     }
@@ -588,6 +598,9 @@ public final class GroundWinterService {
 
     private void tryPlaceSnow(Block surface, Block above, ConfigManager.Settings settings) {
         if (above.getLightFromSky() < 15 || above.getLightFromBlocks() >= settings.snowMaxBlockLight()) {
+            return;
+        }
+        if (!regionGuard.isSnowAllowed(above.getLocation())) {
             return;
         }
 

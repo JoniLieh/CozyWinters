@@ -11,6 +11,7 @@ import java.nio.file.Files;
 import java.time.MonthDay;
 import java.time.ZoneId;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -23,7 +24,9 @@ import java.util.regex.Pattern;
 
 public final class ConfigManager {
 
+    private static final int CURRENT_CONFIG_VERSION = 2;
     private static final Pattern MODE_LINE_PATTERN = Pattern.compile("(?m)^(\\s*mode\\s*:\\s*)([^#\\r\\n]*?)(\\s*(?:#.*)?)$");
+    private static final Pattern CONFIG_VERSION_PATTERN = Pattern.compile("(?m)^(\\s*config-version\\s*:\\s*)([^#\\r\\n]*?)(\\s*(?:#.*)?)$");
 
     private static final Map<String, String> DEFAULT_BIOME_MAPPINGS = createDefaultBiomeMappings();
     private static final Map<String, String> DEFAULT_MESSAGES_EN = createDefaultMessagesEn();
@@ -41,9 +44,65 @@ public final class ConfigManager {
     public void load() {
         if (!configFile.exists()) {
             plugin.saveDefaultConfig();
+        } else {
+            upgradeConfigIfNeeded();
         }
         YamlConfiguration yaml = YamlConfiguration.loadConfiguration(configFile);
         this.settings = parseSettings(yaml);
+    }
+
+    /**
+     * Non-destructive config upgrade: appends newly introduced top-level keys without
+     * rewriting existing YAML, preserving 100% of user comments, formatting, and edits.
+     */
+    private void upgradeConfigIfNeeded() {
+        YamlConfiguration yaml = YamlConfiguration.loadConfiguration(configFile);
+        int fileVersion = yaml.getInt("config-version", 1);
+        if (fileVersion >= CURRENT_CONFIG_VERSION) {
+            return;
+        }
+        try {
+            String content = Files.readString(configFile.toPath(), StandardCharsets.UTF_8);
+            String nl = content.contains("\r\n") ? "\r\n" : "\n";
+            StringBuilder appended = new StringBuilder();
+            List<String> addedKeys = new ArrayList<>();
+
+            // v1 -> v2 (CozyWinters 1.1.0+): per-player opt-out toggle
+            if (!yaml.contains("allow-player-toggle") && !content.contains("allow-player-toggle:")) {
+                appended.append(nl)
+                        .append("# Added by CozyWinters config upgrade (v1.1.0+):").append(nl)
+                        .append("# Allow players to opt out of winter effects for themselves via /winter toggle").append(nl)
+                        .append("allow-player-toggle: true").append(nl);
+                addedKeys.add("allow-player-toggle");
+            }
+
+            String updated = content;
+            if (!appended.isEmpty()) {
+                if (!updated.endsWith("\n")) {
+                    updated += nl;
+                }
+                updated += appended.toString();
+            }
+
+            Matcher verMatcher = CONFIG_VERSION_PATTERN.matcher(updated);
+            if (verMatcher.find()) {
+                updated = verMatcher.replaceFirst("$1" + CURRENT_CONFIG_VERSION + "$3");
+            } else {
+                if (!updated.endsWith("\n")) {
+                    updated += nl;
+                }
+                updated += nl + "# Internal schema version for safe non-destructive config upgrades" + nl
+                        + "config-version: " + CURRENT_CONFIG_VERSION + nl;
+            }
+
+            Files.writeString(configFile.toPath(), updated, StandardCharsets.UTF_8);
+            if (!addedKeys.isEmpty()) {
+                plugin.getLogger().info("Upgraded config.yml (v" + fileVersion + " -> v" + CURRENT_CONFIG_VERSION
+                        + ") with new options: " + String.join(", ", addedKeys));
+            }
+        } catch (IOException ex) {
+            plugin.getLogger().warning("Could not auto-upgrade config.yml: " + ex.getMessage());
+        }
     }
 
     public Settings get() {

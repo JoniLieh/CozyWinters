@@ -11,6 +11,7 @@ import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.config.PlayerPreferenceService;
+import dev.cozywinter.hook.RegionGuard;
 import dev.cozywinter.season.SeasonService;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
@@ -95,6 +96,7 @@ public final class CozyExtrasService implements Listener {
     private final ConfigManager configManager;
     private final SeasonService seasonService;
     private final PlayerPreferenceService playerPrefs;
+    private final RegionGuard regionGuard;
 
     private final Map<UUID, Long> lastFireplaceMessageMs = new HashMap<>();
 
@@ -110,12 +112,14 @@ public final class CozyExtrasService implements Listener {
             JavaPlugin plugin,
             ConfigManager configManager,
             SeasonService seasonService,
-            PlayerPreferenceService playerPrefs
+            PlayerPreferenceService playerPrefs,
+            RegionGuard regionGuard
     ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
         this.playerPrefs = playerPrefs;
+        this.regionGuard = regionGuard;
     }
 
     public void restart() {
@@ -301,7 +305,7 @@ public final class CozyExtrasService implements Listener {
             }
             Location loc = emitter.getLocation();
             int highestY = world.getHighestBlockYAt(loc.getBlockX(), loc.getBlockZ());
-            if (loc.getBlockY() + 2 < highestY) {
+            if (loc.getBlockY() + 2 < highestY || !regionGuard.isExtrasAllowed(loc)) {
                 continue;
             }
 
@@ -399,6 +403,9 @@ public final class CozyExtrasService implements Listener {
             }
 
             Location loc = player.getLocation();
+            if (!regionGuard.isExtrasAllowed(loc)) {
+                continue;
+            }
             int bx = loc.getBlockX();
             int by = loc.getBlockY();
             int bz = loc.getBlockZ();
@@ -557,7 +564,7 @@ public final class CozyExtrasService implements Listener {
             }
             Location loc = player.getLocation();
             int highest = world.getHighestBlockYAt(loc.getBlockX(), loc.getBlockZ());
-            if (loc.getBlockY() + 2 < highest) {
+            if (loc.getBlockY() + 2 < highest || !regionGuard.isExtrasAllowed(loc)) {
                 continue;
             }
             long time = world.getTime();
@@ -591,7 +598,7 @@ public final class CozyExtrasService implements Listener {
 
             Location loc = player.getLocation();
             int highestY = world.getHighestBlockYAt(loc.getBlockX(), loc.getBlockZ());
-            if (loc.getBlockY() + 2 < highestY) {
+            if (loc.getBlockY() + 2 < highestY || !regionGuard.isExtrasAllowed(loc)) {
                 continue;
             }
 

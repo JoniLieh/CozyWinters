@@ -2,6 +2,7 @@ package dev.cozywinter.events;
 
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.config.PlayerPreferenceService;
+import dev.cozywinter.hook.RegionGuard;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -90,16 +91,23 @@ public final class CalendarEventService implements Listener {
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
     private final PlayerPreferenceService playerPrefs;
+    private final RegionGuard regionGuard;
     private final NamespacedKey harmlessFireworkKey;
     private final File claimsFile;
     private final Set<UUID> pendingClaims = new HashSet<>();
     private YamlConfiguration claimsYaml;
     private BukkitTask newYearTask;
 
-    public CalendarEventService(JavaPlugin plugin, ConfigManager configManager, PlayerPreferenceService playerPrefs) {
+    public CalendarEventService(
+            JavaPlugin plugin,
+            ConfigManager configManager,
+            PlayerPreferenceService playerPrefs,
+            RegionGuard regionGuard
+    ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.playerPrefs = playerPrefs;
+        this.regionGuard = regionGuard;
         this.harmlessFireworkKey = new NamespacedKey(plugin, "harmless_firework");
         this.claimsFile = new File(plugin.getDataFolder(), "advent-claims.yml");
     }
@@ -285,6 +293,9 @@ public final class CalendarEventService implements Listener {
             }
             int fy = world.getHighestBlockYAt(fx, fz) + 2;
             Location spawnLoc = new Location(world, fx + 0.5, fy, fz + 0.5);
+            if (!regionGuard.isExtrasAllowed(spawnLoc)) {
+                continue;
+            }
 
             Firework fw = world.spawn(spawnLoc, Firework.class);
             fw.getPersistentDataContainer().set(harmlessFireworkKey, PersistentDataType.BYTE, (byte) 1);

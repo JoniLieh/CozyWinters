@@ -8,6 +8,9 @@
 # (incl. ice_caves), and existing winter biomes remain untouched automatically.
 # ==============================================================================
 
+# Internal schema version for safe non-destructive config upgrades (do not change)
+config-version: 2
+
 # Built-in language: en (English) | de (Deutsch)
 # Any individual message can also be translated under "overrides.messages:"
 language: en
