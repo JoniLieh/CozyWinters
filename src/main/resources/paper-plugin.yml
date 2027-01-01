@@ -17,6 +17,9 @@ permissions:
   cozywinter.status:
     description: View the current CozyWinters status.
     default: true
+  cozywinter.toggle:
+    description: Toggle personal winter effects on or off (/winter toggle).
+    default: true
   cozywinter.admin:
     description: Manage CozyWinters modes, snowfall, and config reloads.
     default: op

@@ -23,6 +23,9 @@ preset: COZY_DEFAULT
 mode: AUTO
 timezone: "Europe/Berlin"
 
+# Allow players to opt out of winter effects for themselves via /winter toggle (default: enabled for everyone)
+allow-player-toggle: true
+
 # Real-life date windows (MM-DD, year-wrapping supported)
 winter:
   start: "12-01"

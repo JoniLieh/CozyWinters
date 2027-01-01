@@ -15,11 +15,13 @@ import com.github.retrooper.packetevents.wrapper.configuration.server.WrapperCon
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkBiomes;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerChunkData;
 import dev.cozywinter.biome.BiomeMappingCache;
+import dev.cozywinter.config.PlayerPreferenceService;
 import dev.cozywinter.season.SeasonService;
 
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.atomic.AtomicLong;
 
 /**
@@ -39,17 +41,20 @@ public final class ChunkBiomeSpoofer extends PacketListenerAbstract {
     private final SeasonService seasonService;
     private final BiomeMappingCache biomeCache;
     private final PlayerWorldTracker worldTracker;
+    private final PlayerPreferenceService playerPrefs;
     private final AtomicLong spoofedChunks = new AtomicLong();
 
     public ChunkBiomeSpoofer(
             SeasonService seasonService,
             BiomeMappingCache biomeCache,
-            PlayerWorldTracker worldTracker
+            PlayerWorldTracker worldTracker,
+            PlayerPreferenceService playerPrefs
     ) {
         super(PacketListenerPriority.NORMAL);
         this.seasonService = seasonService;
         this.biomeCache = biomeCache;
         this.worldTracker = worldTracker;
+        this.playerPrefs = playerPrefs;
     }
 
     @Override
@@ -68,12 +73,14 @@ public final class ChunkBiomeSpoofer extends PacketListenerAbstract {
         }
 
         if (type == PacketType.Play.Server.CHUNK_DATA) {
-            if (!worldTracker.isInEnabledWorld(event.getUser().getUUID())) {
+            UUID uuid = event.getUser().getUUID();
+            if (!worldTracker.isInEnabledWorld(uuid) || playerPrefs.isOptedOut(uuid)) {
                 return;
             }
             handleChunkData(event);
         } else if (type == PacketType.Play.Server.CHUNK_BIOMES) {
-            if (!worldTracker.isInEnabledWorld(event.getUser().getUUID())) {
+            UUID uuid = event.getUser().getUUID();
+            if (!worldTracker.isInEnabledWorld(uuid) || playerPrefs.isOptedOut(uuid)) {
                 return;
             }
             handleChunkBiomes(event);

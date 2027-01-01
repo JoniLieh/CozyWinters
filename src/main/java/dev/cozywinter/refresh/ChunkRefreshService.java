@@ -27,6 +27,7 @@ public final class ChunkRefreshService {
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
     private final Queue<ChunkTarget> queue = new ArrayDeque<>();
+    private final Set<ChunkTarget> queuedSet = new HashSet<>();
     private BukkitTask activeTask;
 
     public ChunkRefreshService(JavaPlugin plugin, ConfigManager configManager) {
@@ -53,7 +54,11 @@ public final class ChunkRefreshService {
         }
 
         queue.clear();
-        queue.addAll(uniqueTargets);
+        queuedSet.clear();
+        for (ChunkTarget target : uniqueTargets) {
+            queuedSet.add(target);
+            queue.add(target);
+        }
 
         if (!queue.isEmpty() && activeTask == null) {
             startDrainTask();
@@ -62,12 +67,33 @@ public final class ChunkRefreshService {
         return new RefreshSummary(uniqueTargets.size(), affectedPlayers);
     }
 
+    public RefreshSummary refreshPlayer(Player player) {
+        World world = player.getWorld();
+        if (!configManager.get().enabledWorlds().contains(world.getName())) {
+            return new RefreshSummary(0, 0);
+        }
+        UUID worldId = world.getUID();
+        int added = 0;
+        for (Chunk chunk : player.getSentChunks()) {
+            ChunkTarget target = new ChunkTarget(worldId, chunk.getX(), chunk.getZ());
+            if (queuedSet.add(target)) {
+                queue.add(target);
+                added++;
+            }
+        }
+        if (!queue.isEmpty() && activeTask == null) {
+            startDrainTask();
+        }
+        return new RefreshSummary(added, 1);
+    }
+
     public void stop() {
         if (activeTask != null) {
             activeTask.cancel();
             activeTask = null;
         }
         queue.clear();
+        queuedSet.clear();
     }
 
     @SuppressWarnings("deprecation")
@@ -77,6 +103,7 @@ public final class ChunkRefreshService {
             int processed = 0;
             while (processed < budget && !queue.isEmpty()) {
                 ChunkTarget target = queue.poll();
+                queuedSet.remove(target);
                 World world = Bukkit.getWorld(target.worldId());
                 if (world != null && world.isChunkLoaded(target.chunkX(), target.chunkZ())) {
                     world.refreshChunk(target.chunkX(), target.chunkZ());

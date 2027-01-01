@@ -26,6 +26,7 @@ public final class WinterCommand implements BasicCommand {
     private static final DateTimeFormatter MONTH_DAY_FMT = DateTimeFormatter.ofPattern("MM-dd");
 
     private static final String PERM_STATUS = "cozywinter.status";
+    private static final String PERM_TOGGLE = "cozywinter.toggle";
     private static final String PERM_ADMIN = "cozywinter.admin";
 
     private final CozyWinterPlugin plugin;
@@ -41,13 +42,14 @@ public final class WinterCommand implements BasicCommand {
 
         switch (sub) {
             case "status" -> handleStatus(sender);
+            case "toggle" -> handleToggle(sender);
             case "on" -> handleModeChange(sender, WinterMode.ON);
             case "off" -> handleModeChange(sender, WinterMode.OFF);
             case "auto" -> handleModeChange(sender, WinterMode.AUTO);
             case "snow" -> handleSnow(sender);
             case "reload" -> handleReload(sender);
             default -> sendPrefixed(sender, "unknown-subcommand",
-                    "<red>Unbekannter Befehl. Nutze <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
+                    "<red>Unknown command. Use <white>/winter <status|toggle|on|off|auto|snow|reload></white>.</red>");
         }
     }
 
@@ -63,6 +65,10 @@ public final class WinterCommand implements BasicCommand {
         if (sender.hasPermission(PERM_STATUS)) {
             addIfMatches(suggestions, "status", prefix);
         }
+        if (plugin.getConfigManager().get().allowPlayerToggle()
+                && (sender.hasPermission(PERM_TOGGLE) || sender.hasPermission(PERM_ADMIN))) {
+            addIfMatches(suggestions, "toggle", prefix);
+        }
         if (sender.hasPermission(PERM_ADMIN)) {
             addIfMatches(suggestions, "on", prefix);
             addIfMatches(suggestions, "off", prefix);
@@ -75,7 +81,7 @@ public final class WinterCommand implements BasicCommand {
 
     @Override
     public boolean canUse(CommandSender sender) {
-        return sender.hasPermission(PERM_STATUS) || sender.hasPermission(PERM_ADMIN);
+        return sender.hasPermission(PERM_STATUS) || sender.hasPermission(PERM_TOGGLE) || sender.hasPermission(PERM_ADMIN);
     }
 
     private void handleStatus(CommandSender sender) {
@@ -129,6 +135,44 @@ public final class WinterCommand implements BasicCommand {
                     Placeholder.unparsed("src", src),
                     Placeholder.unparsed("count", String.valueOf(plugin.getChunkBiomeSpoofer().getSpoofedChunkCount()))
             ));
+            if (settings.allowPlayerToggle()) {
+                boolean optedOut = plugin.getPlayerPreferenceService().isOptedOut(player.getUniqueId());
+                Component personalComp = MM.deserialize(optedOut
+                        ? settings.message("personal-disabled", "<gray>OFF (Opted out)</gray>")
+                        : settings.message("personal-enabled", "<aqua>ON</aqua>"));
+                sender.sendMessage(MM.deserialize(
+                        settings.message("status-line-personal", "<gray>• Your Winter:</gray> <personal> <dark_gray>(/winter toggle)</dark_gray>"),
+                        Placeholder.component("personal", personalComp)
+                ));
+            }
+        }
+    }
+
+    private void handleToggle(CommandSender sender) {
+        ConfigManager.Settings settings = plugin.getConfigManager().get();
+        if (!settings.allowPlayerToggle()) {
+            sendPrefixed(sender, "toggle-disabled",
+                    "<red>Personal winter toggling is disabled on this server.</red>");
+            return;
+        }
+        if (!sender.hasPermission(PERM_TOGGLE) && !sender.hasPermission(PERM_ADMIN)) {
+            sendNoPermission(sender);
+            return;
+        }
+        if (!(sender instanceof Player player)) {
+            sendPrefixed(sender, "player-only", "<red>This command can only be used by players.</red>");
+            return;
+        }
+        boolean nowEnabled = plugin.getPlayerPreferenceService().toggle(player.getUniqueId());
+        if (nowEnabled) {
+            sendPrefixed(sender, "toggle-on",
+                    "<aqua>Winter effects enabled</aqua> <gray>for you! Refreshing your chunks...</gray>");
+        } else {
+            sendPrefixed(sender, "toggle-off",
+                    "<gray>Winter effects disabled for you. Refreshing your chunks...</gray>");
+        }
+        if (plugin.getSeasonService().isWinterActive()) {
+            plugin.getChunkRefreshService().refreshPlayer(player);
         }
     }
 

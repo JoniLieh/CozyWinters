@@ -32,6 +32,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 - **Zero Admin Maintenance:** Leave CozyWinters installed year-round — when winter starts, snowfall, biomes, and cozy extras activate automatically; when winter ends, everything refreshes and auto-melts back to normal with **0 overhead** during spring/summer/autumn.
 - **Automatic Holiday Events:** Advent Calendar (Dec 1–24), Christmas join greeting (Dec 20–26), and New Year's Eve fireworks (Dec 31 23:55 – Jan 1 00:15) all trigger automatically by real-world date.
 - **Instant Override Anytime:** Admins can still switch `/winter on`, `/winter off`, or `/winter auto` live at any moment.
+- **Per-Player Winter Opt-Out (`/winter toggle`):** Winter is enabled by default for everyone, but players can toggle winter effects off for themselves (`allow-player-toggle: true`, persisted in `player-prefs.yml`). Opted-out players see original biomes, no cozy particles/sounds/fireworks, and chunks occupied only by opted-out players do not accumulate snow, ice, icicles, or winter wildlife.
 
 ### Client-Side Biome Spoofing (Netty I/O Thread, 0 ms Main-Thread Impact)
 - Intercepts outgoing `CHUNK_DATA` and `CHUNK_BIOMES` packets via **PacketEvents** so real Vanilla snow falls across temperate biomes and foliage/grass take on a wintry look.
@@ -81,6 +82,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 | Command | Permission | Description |
 | :--- | :--- | :--- |
 | `/winter status` | `cozywinter.status` *(default: `true`)* | Shows mode, preset, real-life date/timezone, world status & biome info |
+| `/winter toggle` | `cozywinter.toggle` *(default: `true`)* | Toggles personal winter effects ON/OFF for yourself (stored in `player-prefs.yml`) |
 | `/winter on` | `cozywinter.admin` *(default: `op`)* | Forces winter ON and refreshes chunks |
 | `/winter off` | `cozywinter.admin` *(default: `op`)* | Pauses winter, refreshes chunks & triggers auto-melt |
 | `/winter auto` | `cozywinter.admin` *(default: `op`)* | Uses real-life date range (`MM-DD`, year-wrapping) |
@@ -96,7 +98,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 - **[PacketEvents](https://modrinth.com/plugin/packetevents) 2.15.2+** *(installed separately in `plugins/` — not shaded into CozyWinters)*
 
 ### Setup
-1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinters-1.0.0.jar` into your server's `plugins/` directory.
+1. Place `packetevents-spigot-2.15.2+.jar` and `CozyWinters-1.1.0.jar` into your server's `plugins/` directory.
 2. Start the server to generate `plugins/CozyWinters/config.yml`.
 3. Choose a `preset` or customize options, then apply live with `/winter reload`.
 
@@ -108,7 +110,7 @@ Everything stays lightweight, configurable via simple presets, and cleanly respe
 # Windows (PowerShell)
 .\gradlew.bat clean build
 ```
-The compiled JAR is output to `build/libs/CozyWinters-1.0.0.jar`.
+The compiled JAR is output to `build/libs/CozyWinters-1.1.0.jar`.
 
 ---
 

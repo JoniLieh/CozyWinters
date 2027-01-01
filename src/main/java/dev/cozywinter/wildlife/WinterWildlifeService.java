@@ -1,6 +1,7 @@
 package dev.cozywinter.wildlife;
 
 import dev.cozywinter.config.ConfigManager;
+import dev.cozywinter.config.PlayerPreferenceService;
 import dev.cozywinter.season.SeasonService;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -24,6 +25,7 @@ import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.ThreadLocalRandom;
 
@@ -42,12 +44,19 @@ public final class WinterWildlifeService implements Listener {
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
     private final SeasonService seasonService;
+    private final PlayerPreferenceService playerPrefs;
     private BukkitTask spawnTask;
 
-    public WinterWildlifeService(JavaPlugin plugin, ConfigManager configManager, SeasonService seasonService) {
+    public WinterWildlifeService(
+            JavaPlugin plugin,
+            ConfigManager configManager,
+            SeasonService seasonService,
+            PlayerPreferenceService playerPrefs
+    ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
+        this.playerPrefs = playerPrefs;
     }
 
     public void restart() {
@@ -138,7 +147,16 @@ public final class WinterWildlifeService implements Listener {
             if (world == null) {
                 continue;
             }
-            List<Player> players = world.getPlayers();
+            List<Player> allPlayers = world.getPlayers();
+            if (allPlayers.isEmpty()) {
+                continue;
+            }
+            List<Player> players = new ArrayList<>(allPlayers.size());
+            for (Player p : allPlayers) {
+                if (!playerPrefs.isOptedOut(p.getUniqueId())) {
+                    players.add(p);
+                }
+            }
             if (players.isEmpty()) {
                 continue;
             }

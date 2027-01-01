@@ -2,6 +2,7 @@ package dev.cozywinter.ground;
 
 import dev.cozywinter.config.ConfigManager;
 import dev.cozywinter.config.GroundMode;
+import dev.cozywinter.config.PlayerPreferenceService;
 import dev.cozywinter.season.SeasonService;
 import org.bukkit.Bukkit;
 import org.bukkit.HeightMap;
@@ -25,6 +26,7 @@ import org.bukkit.scheduler.BukkitTask;
 import org.bukkit.util.BoundingBox;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -78,6 +80,7 @@ public final class GroundWinterService {
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
     private final SeasonService seasonService;
+    private final PlayerPreferenceService playerPrefs;
 
     private BukkitTask winterTask;
     private BukkitTask meltScanTask;
@@ -88,10 +91,16 @@ public final class GroundWinterService {
     private MeltChunk activeMeltChunk;
     private int activeColumnIndex;
 
-    public GroundWinterService(JavaPlugin plugin, ConfigManager configManager, SeasonService seasonService) {
+    public GroundWinterService(
+            JavaPlugin plugin,
+            ConfigManager configManager,
+            SeasonService seasonService,
+            PlayerPreferenceService playerPrefs
+    ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
+        this.playerPrefs = playerPrefs;
     }
 
     public void restart() {
@@ -163,7 +172,16 @@ public final class GroundWinterService {
             if (world == null) {
                 continue;
             }
-            List<Player> players = world.getPlayers();
+            List<Player> allPlayers = world.getPlayers();
+            if (allPlayers.isEmpty()) {
+                continue;
+            }
+            List<Player> players = new ArrayList<>(allPlayers.size());
+            for (Player p : allPlayers) {
+                if (!playerPrefs.isOptedOut(p.getUniqueId())) {
+                    players.add(p);
+                }
+            }
             if (players.isEmpty()) {
                 continue;
             }

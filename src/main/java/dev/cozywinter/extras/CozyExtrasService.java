@@ -10,6 +10,7 @@ import com.github.retrooper.packetevents.util.Vector3d;
 import com.github.retrooper.packetevents.util.Vector3f;
 import com.github.retrooper.packetevents.wrapper.play.server.WrapperPlayServerParticle;
 import dev.cozywinter.config.ConfigManager;
+import dev.cozywinter.config.PlayerPreferenceService;
 import dev.cozywinter.season.SeasonService;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import org.bukkit.Bukkit;
@@ -93,6 +94,7 @@ public final class CozyExtrasService implements Listener {
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
     private final SeasonService seasonService;
+    private final PlayerPreferenceService playerPrefs;
 
     private final Map<UUID, Long> lastFireplaceMessageMs = new HashMap<>();
 
@@ -104,10 +106,16 @@ public final class CozyExtrasService implements Listener {
     private BukkitTask ambientSoundTask;
     private long auroraPhase = 0L;
 
-    public CozyExtrasService(JavaPlugin plugin, ConfigManager configManager, SeasonService seasonService) {
+    public CozyExtrasService(
+            JavaPlugin plugin,
+            ConfigManager configManager,
+            SeasonService seasonService,
+            PlayerPreferenceService playerPrefs
+    ) {
         this.plugin = plugin;
         this.configManager = configManager;
         this.seasonService = seasonService;
+        this.playerPrefs = playerPrefs;
     }
 
     public void restart() {
@@ -283,7 +291,8 @@ public final class CozyExtrasService implements Listener {
         List<BreathSnapshot> snapshots = null;
 
         for (Player emitter : Bukkit.getOnlinePlayers()) {
-            if (emitter.getGameMode() == GameMode.SPECTATOR || emitter.isDead() || emitter.isInWater()) {
+            if (emitter.getGameMode() == GameMode.SPECTATOR || emitter.isDead() || emitter.isInWater()
+                    || playerPrefs.isOptedOut(emitter.getUniqueId())) {
                 continue;
             }
             World world = emitter.getWorld();
@@ -307,7 +316,7 @@ public final class CozyExtrasService implements Listener {
             // Share breath puff with nearby players (never expose invisible or vanished players!)
             if (!emitter.isInvisible()) {
                 for (Player viewer : world.getPlayers()) {
-                    if (viewer == emitter || !viewer.canSee(emitter)) {
+                    if (viewer == emitter || !viewer.canSee(emitter) || playerPrefs.isOptedOut(viewer.getUniqueId())) {
                         continue;
                     }
                     if (viewer.getLocation().distanceSquared(loc) > BREATH_VIEW_DIST_SQ) {
@@ -377,7 +386,7 @@ public final class CozyExtrasService implements Listener {
         long nowMs = System.currentTimeMillis();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getGameMode() == GameMode.SPECTATOR) {
+            if (player.getGameMode() == GameMode.SPECTATOR || playerPrefs.isOptedOut(player.getUniqueId())) {
                 continue;
             }
             World world = player.getWorld();
@@ -536,6 +545,9 @@ public final class CozyExtrasService implements Listener {
         Set<String> enabledWorlds = settings.enabledWorlds();
 
         for (Player player : Bukkit.getOnlinePlayers()) {
+            if (playerPrefs.isOptedOut(player.getUniqueId())) {
+                continue;
+            }
             World world = player.getWorld();
             if (!enabledWorlds.contains(world.getName())) {
                 continue;
@@ -560,7 +572,8 @@ public final class CozyExtrasService implements Listener {
     private List<PlayerSnapshot> collectOpenSkyPlayers(Set<String> enabledWorlds, boolean requireClearNight, boolean skipStorm) {
         List<PlayerSnapshot> result = null;
         for (Player player : Bukkit.getOnlinePlayers()) {
-            if (player.getGameMode() == GameMode.SPECTATOR || player.isDead() || player.isInWater()) {
+            if (player.getGameMode() == GameMode.SPECTATOR || player.isDead() || player.isInWater()
+                    || playerPrefs.isOptedOut(player.getUniqueId())) {
                 continue;
             }
             World world = player.getWorld();
@@ -606,8 +619,11 @@ public final class CozyExtrasService implements Listener {
             return;
         }
         Player player = event.getPlayer();
+        if (playerPrefs.isOptedOut(player.getUniqueId())) {
+            return;
+        }
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (player.isOnline()) {
+            if (player.isOnline() && !playerPrefs.isOptedOut(player.getUniqueId())) {
                 player.sendMessage(MM.deserialize(rawMsg));
             }
         }, 20L);

@@ -82,6 +82,7 @@ public final class ConfigManager {
         boolean isGerman = "de".equals(language);
         WinterPreset preset = WinterPreset.fromString(yaml.getString("preset", "COZY_DEFAULT"), WinterPreset.COZY_DEFAULT);
         WinterMode mode = WinterMode.fromString(yaml.getString("mode", "AUTO"), WinterMode.AUTO);
+        boolean allowPlayerToggle = yaml.getBoolean("allow-player-toggle", true);
 
         ZoneId timezone;
         String tzRaw = yaml.getString("timezone", "Europe/Berlin");
@@ -198,6 +199,7 @@ public final class ConfigManager {
                 language,
                 preset,
                 mode,
+                allowPlayerToggle,
                 timezone,
                 winterStart,
                 winterEnd,
@@ -383,7 +385,13 @@ public final class ConfigManager {
         m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters</bold></gradient> <dark_gray>»</dark_gray> ");
         m.put("no-permission", "<red>You do not have permission to do that.</red>");
         m.put("player-only", "<red>This command can only be used by players.</red>");
-        m.put("unknown-subcommand", "<red>Unknown subcommand. Use <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
+        m.put("unknown-subcommand", "<red>Unknown subcommand. Use <white>/winter <status|toggle|on|off|auto|snow|reload></white>.</red>");
+        m.put("toggle-disabled", "<red>Personal winter toggling is disabled on this server.</red>");
+        m.put("toggle-on", "<aqua>Winter effects enabled</aqua> <gray>for you. Refreshing nearby chunks...</gray>");
+        m.put("toggle-off", "<gray>Winter effects <yellow>disabled</yellow> for you. Refreshing nearby chunks...</gray>");
+        m.put("status-line-personal", "<gray>• Personal Winter:</gray> <personal_status> <dark_gray>(/winter toggle)</dark_gray>");
+        m.put("personal-enabled", "<green>Enabled</green>");
+        m.put("personal-disabled", "<yellow>Disabled</yellow>");
         m.put("mode-changed", "<gray>Mode set to <aqua><mode></aqua>. Winter is now <status>.</gray>");
         m.put("status-active", "<aqua>ACTIVE</aqua>");
         m.put("status-inactive", "<gray>INACTIVE</gray>");
@@ -412,7 +420,13 @@ public final class ConfigManager {
         m.put("prefix", "<gradient:#7dd3fc:#e0f2fe><bold>CozyWinters</bold></gradient> <dark_gray>»</dark_gray> ");
         m.put("no-permission", "<red>Dazu hast du keine Berechtigung.</red>");
         m.put("player-only", "<red>Dieser Befehl kann nur von Spielern verwendet werden.</red>");
-        m.put("unknown-subcommand", "<red>Unbekannter Befehl. Nutze <white>/winter <status|on|off|auto|snow|reload></white>.</red>");
+        m.put("unknown-subcommand", "<red>Unbekannter Befehl. Nutze <white>/winter <status|toggle|on|off|auto|snow|reload></white>.</red>");
+        m.put("toggle-disabled", "<red>Persönliches Umschalten ist auf diesem Server deaktiviert.</red>");
+        m.put("toggle-on", "<aqua>Winter-Effekte</aqua> <gray>für dich <green>aktiviert</green>. Aktualisiere Chunks...</gray>");
+        m.put("toggle-off", "<gray>Winter-Effekte für dich <yellow>deaktiviert</yellow>. Aktualisiere Chunks...</gray>");
+        m.put("status-line-personal", "<gray>• Persönlicher Winter:</gray> <personal_status> <dark_gray>(/winter toggle)</dark_gray>");
+        m.put("personal-enabled", "<green>Aktiviert</green>");
+        m.put("personal-disabled", "<yellow>Deaktiviert</yellow>");
         m.put("mode-changed", "<gray>Modus auf <aqua><mode></aqua> gesetzt. Winter ist jetzt <status>.</gray>");
         m.put("status-active", "<aqua>AKTIV</aqua>");
         m.put("status-inactive", "<gray>INAKTIV</gray>");
@@ -440,6 +454,7 @@ public final class ConfigManager {
             String language,
             WinterPreset preset,
             WinterMode mode,
+            boolean allowPlayerToggle,
             ZoneId timezone,
             MonthDay winterStart,
             MonthDay winterEnd,
@@ -505,7 +520,7 @@ public final class ConfigManager {
     ) {
         public Settings withMode(WinterMode newMode) {
             return new Settings(
-                    language, preset, newMode, timezone, winterStart, winterEnd,
+                    language, preset, newMode, allowPlayerToggle, timezone, winterStart, winterEnd,
                     christmasEnabled, christmasStart, christmasEnd, christmasJoinMessage,
                     enabledWorlds, biomeMappings,
                     chunksPerTick, weatherEnabled, suppressThunder, gentleSnowEnabled,

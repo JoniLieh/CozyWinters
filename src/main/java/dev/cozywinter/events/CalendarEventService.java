@@ -1,6 +1,7 @@
 package dev.cozywinter.events;
 
 import dev.cozywinter.config.ConfigManager;
+import dev.cozywinter.config.PlayerPreferenceService;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.minimessage.tag.resolver.Placeholder;
 import org.bukkit.Bukkit;
@@ -88,15 +89,17 @@ public final class CalendarEventService implements Listener {
 
     private final JavaPlugin plugin;
     private final ConfigManager configManager;
+    private final PlayerPreferenceService playerPrefs;
     private final NamespacedKey harmlessFireworkKey;
     private final File claimsFile;
     private final Set<UUID> pendingClaims = new HashSet<>();
     private YamlConfiguration claimsYaml;
     private BukkitTask newYearTask;
 
-    public CalendarEventService(JavaPlugin plugin, ConfigManager configManager) {
+    public CalendarEventService(JavaPlugin plugin, ConfigManager configManager, PlayerPreferenceService playerPrefs) {
         this.plugin = plugin;
         this.configManager = configManager;
+        this.playerPrefs = playerPrefs;
         this.harmlessFireworkKey = new NamespacedKey(plugin, "harmless_firework");
         this.claimsFile = new File(plugin.getDataFolder(), "advent-claims.yml");
     }
@@ -256,7 +259,8 @@ public final class CalendarEventService implements Listener {
 
         for (Player player : Bukkit.getOnlinePlayers()) {
             // Never expose vanished/invisible or spectator admins with real server-side fireworks!
-            if (player.getGameMode() == GameMode.SPECTATOR || player.isInvisible() || player.isDead()) {
+            if (player.getGameMode() == GameMode.SPECTATOR || player.isInvisible() || player.isDead()
+                    || playerPrefs.isOptedOut(player.getUniqueId())) {
                 continue;
             }
             World world = player.getWorld();
